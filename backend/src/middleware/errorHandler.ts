@@ -13,6 +13,24 @@ export class AppError extends Error {
   }
 }
 
+const DB_UNAVAILABLE_CODES = new Set([
+  'ECONNREFUSED',
+  'PROTOCOL_CONNECTION_LOST',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ER_CON_COUNT_ERROR',
+  'ER_ACCESS_DENIED_ERROR',
+  'ER_BAD_DB_ERROR',
+]);
+
+function isDatabaseUnavailableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: string }).code;
+  return Boolean(code && DB_UNAVAILABLE_CODES.has(code));
+}
+
 export function errorHandler(
   err: unknown,
   _req: Request,
@@ -24,6 +42,15 @@ export function errorHandler(
       success: false,
       message: err.message,
       ...(err.code ? { code: err.code } : {}),
+    });
+    return;
+  }
+
+  if (isDatabaseUnavailableError(err)) {
+    logger.error('Database temporarily unavailable', err);
+    res.status(503).json({
+      success: false,
+      message: 'Database temporarily unavailable. Please try again.',
     });
     return;
   }

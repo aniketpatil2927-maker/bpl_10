@@ -3,7 +3,7 @@ import { getPool } from '../config/database';
 import { BplSettings } from '../models/types';
 import { sanitizeText } from '../utils/sanitize';
 import { SettingsRepository } from './interfaces';
-import { DEFAULT_BPL_SETTINGS } from './mockStore';
+import { DEFAULT_SETTINGS } from '../services/settingsService';
 
 export class MySQLSettingsRepository implements SettingsRepository {
   async get(): Promise<BplSettings> {
@@ -27,16 +27,16 @@ export class MySQLSettingsRepository implements SettingsRepository {
     };
 
     return {
-      season_title: map.get('season_title') || DEFAULT_BPL_SETTINGS.season_title,
-      form_subtitle: map.get('form_subtitle') || DEFAULT_BPL_SETTINGS.form_subtitle,
-      event_info: map.get('event_info') || DEFAULT_BPL_SETTINGS.event_info,
+      season_title: map.get('season_title') || DEFAULT_SETTINGS.season_title,
+      form_subtitle: map.get('form_subtitle') || DEFAULT_SETTINGS.form_subtitle,
+      event_info: map.get('event_info') || DEFAULT_SETTINGS.event_info,
       prevent_duplicate_mobile:
         map.has('prevent_duplicate_mobile')
           ? map.get('prevent_duplicate_mobile') === 'true'
-          : DEFAULT_BPL_SETTINGS.prevent_duplicate_mobile,
-      declaration_text: map.get('declaration_text') || DEFAULT_BPL_SETTINGS.declaration_text,
-      rules_items: parseJson<string[]>('rules_items', DEFAULT_BPL_SETTINGS.rules_items),
-      prize_items: parseJson('prize_items', DEFAULT_BPL_SETTINGS.prize_items),
+          : DEFAULT_SETTINGS.prevent_duplicate_mobile,
+      declaration_text: map.get('declaration_text') || DEFAULT_SETTINGS.declaration_text,
+      rules_items: parseJson<string[]>('rules_items', DEFAULT_SETTINGS.rules_items),
+      prize_items: parseJson('prize_items', DEFAULT_SETTINGS.prize_items),
     };
   }
 

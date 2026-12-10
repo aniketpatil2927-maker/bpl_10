@@ -17,6 +17,7 @@ export function mapMySqlRegistrationRow(row: RowDataPacket): Registration {
     registration_no: String(row.registration_no),
     owner_name: String(row.owner_name),
     mobile: String(row.mobile),
+    whatsapp_number: row.whatsapp_number ? String(row.whatsapp_number) : String(row.mobile),
     gender: row.gender,
     team_id: Number(row.team_id),
     team_name: String(row.team_name),
@@ -105,16 +106,17 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
 
     try {
       await conn.beginTransaction();
-      const registrationNo = await generateNextRegistrationNumber(conn, input.year);
+      const registrationNo = await generateNextRegistrationNumber(conn, 10);
 
       const [res] = await conn.query<ResultSetHeader>(
         `INSERT INTO registrations (
-          registration_no, owner_name, mobile, gender, team_id, team_name,
+          registration_no, owner_name, mobile, whatsapp_number, gender, team_id, team_name,
           co_owner_name, feedback, declaration_accepted, status, submitted_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NOW())`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NOW())`,
         [
           registrationNo,
           input.owner_name,
+          input.mobile,
           input.mobile,
           input.gender,
           input.team_id,
@@ -163,12 +165,13 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
   ): Promise<Registration> {
     await getPool().query(
       `UPDATE registrations SET
-        owner_name = ?, mobile = ?, gender = ?, team_id = ?, team_name = ?,
+        owner_name = ?, mobile = ?, whatsapp_number = ?, gender = ?, team_id = ?, team_name = ?,
         co_owner_name = ?, feedback = ?, status = ?, final_bid_amount = ?,
         payment_received = ?, office_notes = ?
        WHERE id = ?`,
       [
         input.owner_name,
+        input.mobile,
         input.mobile,
         input.gender,
         input.team_id,

@@ -34,6 +34,7 @@ router.use(authenticateAdmin);
 router.use(requireRole('admin', 'super_admin'));
 
 router.get('/me', adminMeHandler);
+router.get('/profile', adminMeHandler);
 router.get('/dashboard', adminDashboardHandler);
 router.get('/teams', adminTeamsHandler);
 

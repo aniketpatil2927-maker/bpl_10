@@ -32,6 +32,7 @@ export interface Registration {
   registration_no: string;
   owner_name: string;
   mobile: string;
+  whatsapp_number?: string | null;
   gender: Gender;
   team_id: number;
   team_name: string;

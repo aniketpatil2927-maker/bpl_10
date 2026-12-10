@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
 import helmet from 'helmet';
-import { isDatabaseActive } from './config/database';
+import { checkDatabaseHealth } from './config/database';
 import { env } from './config/env';
 import { AppError, errorHandler } from './middleware/errorHandler';
 import adminRoutes from './routes/adminRoutes';
@@ -42,7 +42,6 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Structured API request logger (never logs sensitive tokens or payloads)
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
@@ -56,11 +55,19 @@ app.use((req, res, next) => {
   next();
 });
 
-const healthHandler = (_req: Request, res: Response) => {
-  res.json({
-    status: 'ok',
-    service: 'BPL Season 10 API',
-    database: isDatabaseActive() ? 'connected' : 'not_connected',
+const healthHandler = async (_req: Request, res: Response) => {
+  const dbOk = await checkDatabaseHealth();
+  if (dbOk) {
+    res.status(200).json({
+      status: 'ok',
+      database: 'connected',
+    });
+    return;
+  }
+
+  res.status(503).json({
+    status: 'error',
+    database: 'disconnected',
   });
 };
 

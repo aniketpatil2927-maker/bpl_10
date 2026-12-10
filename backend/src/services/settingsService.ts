@@ -1,9 +1,33 @@
-import { getPool, isDatabaseActive } from '../config/database';
+import { getPool } from '../config/database';
 import { BplSettings } from '../models/types';
 import { getSettingsRepository } from '../repositories';
-import { DEFAULT_BPL_SETTINGS } from '../repositories/mockStore';
 
-export const DEFAULT_SETTINGS = DEFAULT_BPL_SETTINGS;
+export const DEFAULT_SETTINGS: BplSettings = {
+  season_title: 'बेलवाडी प्रीमियर लीग (BPL - Season 10)',
+  form_subtitle: 'संघ मालकी नोंदणी अर्ज (Team Ownership Registration Form)',
+  event_info: 'BPL Season 10 • २०२७ • अधिकृत संघ मालकी नोंदणी व लिलाव प्रक्रिया',
+  prevent_duplicate_mobile:
+    (process.env.PREVENT_DUPLICATE_MOBILE || 'true').toLowerCase() === 'true',
+  declaration_text:
+    'मी BPL Season 10 चे वरील सर्व मालकी नियम व अटी वाचल्या असून, संघाची रक्कम वेळेत भरून देण्याची मी हमी देतो.',
+  rules_items: [
+    'प्रत्येक संघामध्ये एकूण ११+ राखीव खेळाडू लिलावाद्वारे (Auction) निवडले जातील.',
+    'संघ मालकाने नोंदणी शुल्क व संघाची अंतिम बोली रक्कम कमिटीने ठरवून दिलेल्या मुदतीत जमा करणे बंधनकारक राहील.',
+    'स्पर्धेतील सर्व सामने आयोजक कमिटीच्या नियमावलीनुसार व पंचांच्या अंतिम निर्णयानुसार खेळवले जातील.',
+    'संघ मालक किंवा सह-मालकाने स्पर्धेदरम्यान शिस्त व खेळाडूवृत्तीचे काटेकोर पालन करणे आवश्यक आहे.',
+    'एकदा नोंदणी व संघ मालकी निश्चित झाल्यानंतर रक्कम परत (Refund) केली जाणार नाही.',
+  ],
+  prize_items: [
+    { rank: 'प्रथम क्रमांक (Winner)', prize: '₹ १,००,०००/- + भव्य चषक', description: 'विजेता संघ' },
+    { rank: 'द्वितीय क्रमांक (Runner-Up)', prize: '₹ ५१,०००/- + चषक', description: 'उपविजेता संघ' },
+    { rank: 'तृतीय क्रमांक (3rd Place)', prize: '₹ २१,०००/- + चषक', description: 'तृतीय क्रमांक संघ' },
+    {
+      rank: 'मालिकावीर / वैयक्तिक बक्षिसे',
+      prize: 'विशेष चषक व पारितोषिके',
+      description: 'सर्वोत्कृष्ट फलंदाज, गोलंदाज व मालिकावीर',
+    },
+  ],
+};
 
 export async function getSettings(): Promise<BplSettings> {
   return getSettingsRepository().get();
@@ -14,9 +38,6 @@ export async function updateSettings(input: BplSettings): Promise<BplSettings> {
 }
 
 export async function seedDefaultSettings(): Promise<void> {
-  if (!isDatabaseActive()) {
-    // Also supports direct seed script execution where pool is initialized explicitly
-  }
   const entries: Array<[string, string]> = [
     ['season_title', DEFAULT_SETTINGS.season_title],
     ['form_subtitle', DEFAULT_SETTINGS.form_subtitle],
