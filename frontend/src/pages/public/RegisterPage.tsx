@@ -223,6 +223,7 @@ export const RegisterPage: React.FC = () => {
     const pdfDownloadUrl = getPublicDocumentUrl(reg.registration_no, 'pdf', true);
     const pngViewUrl = getPublicDocumentUrl(reg.registration_no, 'png', false);
     const pngDownloadUrl = getPublicDocumentUrl(reg.registration_no, 'png', true);
+    const htmlViewUrl = getPublicDocumentUrl(reg.registration_no, 'html', false);
 
     return (
       <PublicLayout>
@@ -320,6 +321,7 @@ export const RegisterPage: React.FC = () => {
           pdfDownloadUrl={pdfDownloadUrl}
           pngUrl={pngViewUrl}
           pngDownloadUrl={pngDownloadUrl}
+          htmlUrl={htmlViewUrl}
         />
       </PublicLayout>
     );

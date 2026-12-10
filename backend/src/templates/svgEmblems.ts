@@ -40,9 +40,13 @@ const KNOWN_CODES = new Set([
 
 export function getTeamLogoSvg(code: string, size = 34): string {
   const safeCode = KNOWN_CODES.has(code) ? code : 'rajgad-rajrani';
-  const imgPath = path.resolve(process.cwd(), 'assets', 'teams', `${safeCode}.png`);
+  const candidatePaths = [
+    path.resolve(process.cwd(), 'assets', 'teams', `${safeCode}.png`),
+    path.resolve(__dirname, '..', '..', 'assets', 'teams', `${safeCode}.png`),
+  ];
+  const imgPath = candidatePaths.find((p) => fs.existsSync(p));
 
-  if (fs.existsSync(imgPath)) {
+  if (imgPath) {
     const b64 = fs.readFileSync(imgPath).toString('base64');
     return `<img src="data:image/png;base64,${b64}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;border-radius:9999px;object-fit:cover;display:block;" alt="${safeCode}" />`;
   }

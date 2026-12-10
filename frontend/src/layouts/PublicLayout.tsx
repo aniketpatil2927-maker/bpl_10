@@ -24,7 +24,7 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">{children}</main>
 
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} बेलेवाडी प्रीमियर लीग (BPL - Season 10). सर्व हक्क राखीव.
+        © {new Date().getFullYear()} बेलवाडी प्रीमियर लीग (BPL - Season 10). सर्व हक्क राखीव.
       </footer>
     </div>
   );

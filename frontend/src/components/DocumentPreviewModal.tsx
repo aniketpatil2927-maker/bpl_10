@@ -9,6 +9,7 @@ interface DocumentPreviewModalProps {
   pdfDownloadUrl: string;
   pngUrl: string;
   pngDownloadUrl: string;
+  htmlUrl?: string;
 }
 
 export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
@@ -19,13 +20,15 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   pdfDownloadUrl,
   pngUrl,
   pngDownloadUrl,
+  htmlUrl,
 }) => {
-  const [viewMode, setViewMode] = useState<'png' | 'pdf'>('png');
+  const [viewMode, setViewMode] = useState<'png' | 'pdf' | 'html'>('png');
 
   if (!isOpen) return null;
 
   const handlePrint = () => {
-    const win = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+    const targetUrl = viewMode === 'html' && htmlUrl ? htmlUrl : htmlUrl || pdfUrl;
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
     if (win) {
       win.addEventListener('load', () => {
         win.print();
@@ -82,7 +85,16 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
             <img
               src={pngUrl}
               alt={title}
+              onError={() => {
+                if (htmlUrl) setViewMode('html');
+              }}
               className="max-w-full h-auto rounded-lg shadow-lg border border-slate-300 bg-white"
+            />
+          ) : viewMode === 'html' && htmlUrl ? (
+            <iframe
+              src={htmlUrl}
+              title={title}
+              className="w-full min-h-[70vh] rounded-lg border border-slate-300 bg-white"
             />
           ) : (
             <iframe

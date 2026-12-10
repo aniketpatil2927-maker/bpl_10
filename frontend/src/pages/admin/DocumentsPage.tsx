@@ -24,7 +24,7 @@ export const DocumentsPage: React.FC = () => {
   const [singleReg, setSingleReg] = useState<AdminRegistration | null>(null);
   const [list, setList] = useState<AdminRegistration[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<'png' | 'pdf'>('png');
+  const [mode, setMode] = useState<'png' | 'pdf' | 'html'>('png');
   const [cacheBust, setCacheBust] = useState(Date.now());
 
   useEffect(() => {
@@ -51,6 +51,7 @@ export const DocumentsPage: React.FC = () => {
   if (id && singleReg) {
     const pngUrl = `${getAdminDocumentUrl(singleReg.id, 'png', false)}&v=${cacheBust}`;
     const pdfUrl = `${getAdminDocumentUrl(singleReg.id, 'pdf', false)}&v=${cacheBust}`;
+    const htmlUrl = `${getAdminDocumentUrl(singleReg.id, 'html', false)}&v=${cacheBust}`;
 
     const handlePrint = () => {
       const win = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
@@ -138,7 +139,14 @@ export const DocumentsPage: React.FC = () => {
             <img
               src={pngUrl}
               alt={singleReg.registration_no}
+              onError={() => setMode('html')}
               className="max-w-3xl w-full h-auto rounded-lg shadow-xl bg-white"
+            />
+          ) : mode === 'html' ? (
+            <iframe
+              src={htmlUrl}
+              title={singleReg.registration_no}
+              className="w-full max-w-4xl min-h-[820px] rounded-lg shadow-xl bg-white"
             />
           ) : (
             <iframe

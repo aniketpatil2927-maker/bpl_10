@@ -9,16 +9,16 @@ import {
   listAllRegistrationsForExport,
   listRegistrations,
   loginAdmin,
+  regenerateDocumentPathsForId,
   updateRegistrationById,
 } from '../services/adminService';
-import {
-  generateAdminReportPdfBuffer,
-  generateRegistrationDocuments,
-} from '../services/documentGenerator';
+import { generateAdminReportPdfBuffer } from '../services/documentGenerator';
 import { buildRegistrationsExcelBuffer } from '../services/excelExportService';
-import { getActiveTeams, resolveDocumentFileByRegNo } from '../services/registrationService';
+import {
+  renderHtmlDocumentByRegNo,
+  resolveDocumentFileByRegNo,
+} from '../services/registrationService';
 import { getSettings, updateSettings } from '../services/settingsService';
-import { pool } from '../config/database';
 
 export async function adminLoginHandler(
   req: Request,
@@ -112,7 +112,7 @@ export async function adminUpdateRegistrationHandler(
     const updated = await updateRegistrationById(id, req.body);
     res.json({
       success: true,
-      message: 'Registration updated and documents regenerated.',
+      message: 'Registration updated successfully.',
       data: updated,
     });
   } catch (err) {
@@ -148,23 +148,19 @@ export async function adminGetDocumentHandler(
       throw new AppError('Invalid registration ID.', 400);
     }
     const reg = await getRegistrationById(id);
+    const type = req.query.type === 'png' ? 'png' : req.query.type === 'html' ? 'html' : 'pdf';
+    const download = req.query.download === 'true';
 
-    if (req.query.regenerate === 'true') {
-      const teams = await getActiveTeams();
-      const settings = await getSettings();
-      const generated = await generateRegistrationDocuments({
-        registration: reg,
-        teams,
-        settings,
-      });
-      await pool.query(
-        `UPDATE registrations SET pdf_path = ?, image_path = ? WHERE id = ?`,
-        [generated.pdfPath, generated.imagePath, reg.id]
-      );
+    if (type === 'html') {
+      const html = await renderHtmlDocumentByRegNo(reg.registration_no);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+      return;
     }
 
-    const type = req.query.type === 'png' ? 'png' : 'pdf';
-    const download = req.query.download === 'true';
+    if (req.query.regenerate === 'true') {
+      await regenerateDocumentPathsForId(id);
+    }
 
     const { fullPath, filename } = await resolveDocumentFileByRegNo(reg.registration_no, type);
     res.setHeader('Content-Type', type === 'pdf' ? 'application/pdf' : 'image/png');

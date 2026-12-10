@@ -1,12 +1,13 @@
 import fs from 'fs';
-import path from 'path';
 import puppeteer, { Browser } from 'puppeteer-core';
-import { env } from '../config/env';
+import { AppError } from '../middleware/errorHandler';
 import { BplSettings, Registration, Team } from '../models/types';
-import { renderBplSeason10DocumentHtml } from '../templates/bplSeason10Template';
 import { renderAdminReportHtml, ReportSummaryData } from '../templates/bplReportTemplate';
+import { renderBplSeason10DocumentHtml } from '../templates/bplSeason10Template';
+import { logger } from '../utils/logger';
+import { documentStorage } from './storage/LocalStorageService';
 
-function findBrowserExecutable(): string {
+export function findBrowserExecutable(): string | null {
   const candidates = [
     process.env.CHROME_EXECUTABLE_PATH,
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -23,14 +24,19 @@ function findBrowserExecutable(): string {
       return candidate;
     }
   }
-
-  throw new Error(
-    'No Chrome/Edge executable found for document generation. Set CHROME_EXECUTABLE_PATH in .env.'
-  );
+  return null;
 }
 
 async function launchBrowser(): Promise<Browser> {
   const executablePath = findBrowserExecutable();
+  if (!executablePath) {
+    throw new AppError(
+      'PDF/PNG renderer is not available on this server environment. Please use HTML preview/print.',
+      503,
+      'RENDERER_UNAVAILABLE'
+    );
+  }
+
   return puppeteer.launch({
     executablePath,
     headless: true,
@@ -43,6 +49,15 @@ export interface GeneratedDocumentResult {
   imagePath: string;
   pdfFilename: string;
   imageFilename: string;
+  ephemeral: boolean;
+}
+
+export function renderRegistrationDocumentHtml(params: {
+  registration: Registration;
+  teams: Team[];
+  settings: BplSettings;
+}): string {
+  return renderBplSeason10DocumentHtml(params);
 }
 
 export async function generateRegistrationDocuments(params: {
@@ -50,13 +65,9 @@ export async function generateRegistrationDocuments(params: {
   teams: Team[];
   settings: BplSettings;
 }): Promise<GeneratedDocumentResult> {
-  fs.mkdirSync(env.storageDir, { recursive: true });
-
   const safeRegNo = params.registration.registration_no.replace(/[^A-Za-z0-9-_]/g, '');
   const pdfFilename = `${safeRegNo}.pdf`;
   const imageFilename = `${safeRegNo}.png`;
-  const pdfFullPath = path.join(env.storageDir, pdfFilename);
-  const imageFullPath = path.join(env.storageDir, imageFilename);
 
   const html = renderBplSeason10DocumentHtml(params);
   const browser = await launchBrowser();
@@ -72,9 +83,7 @@ export async function generateRegistrationDocuments(params: {
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
 
-    // Generate A4 Portrait Print-Ready PDF
-    await page.pdf({
-      path: pdfFullPath,
+    const pdfUint8 = await page.pdf({
       format: 'A4',
       printBackground: true,
       preferCSSPageSize: true,
@@ -86,11 +95,17 @@ export async function generateRegistrationDocuments(params: {
       },
     });
 
-    // Generate High-Resolution PNG Preview
-    await page.screenshot({
-      path: imageFullPath,
+    const pngUint8 = await page.screenshot({
       type: 'png',
       fullPage: true,
+    });
+
+    await documentStorage.saveFile(pdfFilename, Buffer.from(pdfUint8));
+    await documentStorage.saveFile(imageFilename, Buffer.from(pngUint8));
+
+    logger.info('Document generation completed', {
+      registrationNo: params.registration.registration_no,
+      ephemeral: documentStorage.isEphemeral,
     });
 
     return {
@@ -98,6 +113,7 @@ export async function generateRegistrationDocuments(params: {
       imagePath: imageFilename,
       pdfFilename,
       imageFilename,
+      ephemeral: documentStorage.isEphemeral,
     };
   } finally {
     await browser.close();

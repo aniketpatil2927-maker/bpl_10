@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_URL } from '../config/api';
 import {
   AdminRegistration,
   AdminUser,
@@ -10,8 +11,7 @@ import {
   Team,
 } from '../types';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = API_URL;
 
 const TOKEN_STORAGE_KEY = 'bpl_admin_token';
 const ADMIN_USER_KEY = 'bpl_admin_user';
@@ -49,7 +49,7 @@ export function clearAdminSession(): void {
 }
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_URL,
   timeout: 30000,
 });
 
@@ -77,10 +77,11 @@ apiClient.interceptors.response.use(
 );
 
 // Public APIs
-export async function fetchPublicTeams(): Promise<Team[]> {
+export async function getTeams(): Promise<Team[]> {
   const res = await apiClient.get<{ success: boolean; data: Team[] }>('/teams');
   return res.data.data;
 }
+export const fetchPublicTeams = getTeams;
 
 export async function fetchPublicSettings(): Promise<BplPublicSettings> {
   const res = await apiClient.get<{ success: boolean; data: BplPublicSettings }>(
@@ -110,18 +111,36 @@ export async function submitRegistration(payload: {
   return res.data.data;
 }
 
+export async function getRegistrationStatus(registrationNo: string): Promise<PublicRegistration> {
+  const res = await apiClient.get<{ success: boolean; data: PublicRegistration }>(
+    `/registrations/${encodeURIComponent(registrationNo)}/status`
+  );
+  return res.data.data;
+}
+
 export function getPublicDocumentUrl(
   registrationNo: string,
-  type: 'pdf' | 'png',
+  type: 'pdf' | 'png' | 'html',
   download = false
 ): string {
-  return `${API_BASE_URL}/registrations/${encodeURIComponent(
+  return `${API_URL}/registrations/${encodeURIComponent(
     registrationNo
   )}/document?type=${type}&download=${download ? 'true' : 'false'}`;
 }
 
+export function downloadDocument(
+  identifier: string | number,
+  type: 'pdf' | 'png' | 'html' = 'pdf',
+  isAdmin = false
+): void {
+  const url = isAdmin
+    ? getAdminDocumentUrl(Number(identifier), type, true)
+    : getPublicDocumentUrl(String(identifier), type, true);
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 // Admin APIs
-export async function loginAdminApi(payload: {
+export async function adminLogin(payload: {
   email: string;
   password: string;
   rememberMe: boolean;
@@ -132,15 +151,17 @@ export async function loginAdminApi(payload: {
   }>('/admin/login', payload);
   return res.data.data;
 }
+export const loginAdminApi = adminLogin;
 
-export async function fetchDashboardData(): Promise<DashboardData> {
+export async function getDashboard(): Promise<DashboardData> {
   const res = await apiClient.get<{ success: boolean; data: DashboardData }>(
     '/admin/dashboard'
   );
   return res.data.data;
 }
+export const fetchDashboardData = getDashboard;
 
-export async function fetchAdminRegistrations(params: {
+export async function getRegistrations(params: {
   page?: number;
   limit?: number;
   search?: string;
@@ -156,13 +177,15 @@ export async function fetchAdminRegistrations(params: {
   );
   return res.data.data;
 }
+export const fetchAdminRegistrations = getRegistrations;
 
-export async function fetchAdminRegistrationById(id: number): Promise<AdminRegistration> {
+export async function getRegistration(id: number): Promise<AdminRegistration> {
   const res = await apiClient.get<{ success: boolean; data: AdminRegistration }>(
     `/admin/registrations/${id}`
   );
   return res.data.data;
 }
+export const fetchAdminRegistrationById = getRegistration;
 
 export async function updateAdminRegistration(
   id: number,
@@ -221,12 +244,12 @@ export async function changeAdminPasswordApi(payload: {
 
 export function getAdminDocumentUrl(
   id: number,
-  type: 'pdf' | 'png',
+  type: 'pdf' | 'png' | 'html',
   download = false,
   regenerate = false
 ): string {
   const token = getStoredAdminToken() || '';
-  return `${API_BASE_URL}/admin/registrations/${id}/document?type=${type}&download=${
+  return `${API_URL}/admin/registrations/${id}/document?type=${type}&download=${
     download ? 'true' : 'false'
   }&regenerate=${regenerate ? 'true' : 'false'}&token=${encodeURIComponent(token)}`;
 }

@@ -1,19 +1,22 @@
-import fs from 'fs';
 import app from './app';
-import { testDatabaseConnection } from './config/database';
+import { initializeDatabase } from './config/database';
 import { env } from './config/env';
+import { logger } from './utils/logger';
 
 async function bootstrap() {
   try {
-    fs.mkdirSync(env.storageDir, { recursive: true });
-    await testDatabaseConnection();
-    console.log('[DB] MySQL connection verified.');
+    await initializeDatabase();
 
-    app.listen(env.port, () => {
-      console.log(`[Server] BPL Season 10 API running on http://localhost:${env.port}`);
+    app.listen(env.port, env.host, () => {
+      logger.info('Server started', {
+        port: env.port,
+        host: env.host,
+        mode: env.nodeEnv,
+      });
+      console.log(`Server running on port ${env.port}`);
     });
   } catch (err) {
-    console.error('[Startup Error]', err);
+    logger.error('Server failed to start', err);
     process.exit(1);
   }
 }

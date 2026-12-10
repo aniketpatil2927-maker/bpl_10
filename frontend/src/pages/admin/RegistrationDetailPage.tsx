@@ -33,7 +33,7 @@ export const RegistrationDetailPage: React.FC = () => {
   const [reg, setReg] = useState<AdminRegistration | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
-  const [docMode, setDocMode] = useState<'png' | 'pdf'>('png');
+  const [docMode, setDocMode] = useState<'png' | 'pdf' | 'html'>('png');
   const [cacheBust, setCacheBust] = useState(Date.now());
   const [editing, setEditing] = useState(searchParams.get('edit') === '1');
   const [saving, setSaving] = useState(false);
@@ -140,6 +140,7 @@ export const RegistrationDetailPage: React.FC = () => {
 
   const pngUrl = `${getAdminDocumentUrl(reg.id, 'png', false)}&v=${cacheBust}`;
   const pdfUrl = `${getAdminDocumentUrl(reg.id, 'pdf', false)}&v=${cacheBust}`;
+  const htmlUrl = `${getAdminDocumentUrl(reg.id, 'html', false)}&v=${cacheBust}`;
 
   return (
     <div className="space-y-6">
@@ -471,7 +472,14 @@ export const RegistrationDetailPage: React.FC = () => {
               <img
                 src={pngUrl}
                 alt={`BPL Document ${reg.registration_no}`}
+                onError={() => setDocMode('html')}
                 className="max-w-full h-auto rounded-lg shadow-md border border-slate-300 bg-white"
+              />
+            ) : docMode === 'html' ? (
+              <iframe
+                src={htmlUrl}
+                title={`BPL Document ${reg.registration_no}`}
+                className="w-full min-h-[780px] rounded-lg border border-slate-300 bg-white"
               />
             ) : (
               <iframe

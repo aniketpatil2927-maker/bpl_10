@@ -13,32 +13,38 @@ function escapeHtml(value: string | null | undefined): string {
     .replace(/'/g, '&#39;');
 }
 
-function loadEmbeddedFontCss(): string {
+function resolveFontFile(filename: string): string | null {
   const candidates = [
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-latin-400-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-latin-700-normal.woff2'),
+    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files', filename),
+    path.resolve(__dirname, '..', '..', 'node_modules/@fontsource/noto-sans-devanagari/files', filename),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+function loadEmbeddedFontCss(): string {
+  const fontSpecs = [
+    { file: 'noto-sans-devanagari-devanagari-400-normal.woff2', weight: 400 },
+    { file: 'noto-sans-devanagari-devanagari-600-normal.woff2', weight: 600 },
+    { file: 'noto-sans-devanagari-devanagari-700-normal.woff2', weight: 700 },
+    { file: 'noto-sans-devanagari-latin-400-normal.woff2', weight: 400 },
+    { file: 'noto-sans-devanagari-latin-700-normal.woff2', weight: 700 },
   ];
 
-  const weights = [400, 600, 700, 400, 700];
   let css = '';
-
-  candidates.forEach((fontPath, idx) => {
-    if (fs.existsSync(fontPath)) {
+  for (const spec of fontSpecs) {
+    const fontPath = resolveFontFile(spec.file);
+    if (fontPath) {
       const b64 = fs.readFileSync(fontPath).toString('base64');
       css += `
         @font-face {
           font-family: 'Noto Sans Devanagari';
           font-style: normal;
-          font-weight: ${weights[idx]};
+          font-weight: ${spec.weight};
           src: url('data:font/woff2;base64,${b64}') format('woff2');
         }
       `;
     }
-  });
-
+  }
   return css;
 }
 

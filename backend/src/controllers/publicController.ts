@@ -3,6 +3,7 @@ import {
   createPublicRegistration,
   getActiveTeams,
   getPublicRegistrationStatus,
+  renderHtmlDocumentByRegNo,
   resolveDocumentFileByRegNo,
 } from '../services/registrationService';
 import { getSettings } from '../services/settingsService';
@@ -81,8 +82,15 @@ export async function getPublicDocumentHandler(
 ): Promise<void> {
   try {
     const regNo = String(req.params.registrationNo || '');
-    const type = req.query.type === 'png' ? 'png' : 'pdf';
+    const type = req.query.type === 'png' ? 'png' : req.query.type === 'html' ? 'html' : 'pdf';
     const download = req.query.download === 'true';
+
+    if (type === 'html') {
+      const html = await renderHtmlDocumentByRegNo(regNo);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+      return;
+    }
 
     const { fullPath, filename } = await resolveDocumentFileByRegNo(regNo, type);
     res.setHeader('Content-Type', type === 'pdf' ? 'application/pdf' : 'image/png');

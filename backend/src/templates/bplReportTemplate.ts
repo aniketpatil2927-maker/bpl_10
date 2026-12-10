@@ -38,19 +38,23 @@ function escapeHtml(value: string | null | undefined): string {
 }
 
 function loadEmbeddedFontCss(): string {
-  const candidates = [
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-latin-400-normal.woff2'),
-    path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-latin-700-normal.woff2'),
+  const fontSpecs = [
+    { file: 'noto-sans-devanagari-devanagari-400-normal.woff2', weight: 400 },
+    { file: 'noto-sans-devanagari-devanagari-700-normal.woff2', weight: 700 },
+    { file: 'noto-sans-devanagari-latin-400-normal.woff2', weight: 400 },
+    { file: 'noto-sans-devanagari-latin-700-normal.woff2', weight: 700 },
   ];
-  const weights = [400, 700, 400, 700];
   let css = '';
-  candidates.forEach((p, i) => {
-    if (fs.existsSync(p)) {
-      css += `@font-face { font-family: 'Noto Sans Devanagari'; font-weight: ${weights[i]}; src: url('data:font/woff2;base64,${fs.readFileSync(p).toString('base64')}') format('woff2'); }`;
+  for (const spec of fontSpecs) {
+    const candidates = [
+      path.resolve(process.cwd(), 'node_modules/@fontsource/noto-sans-devanagari/files', spec.file),
+      path.resolve(__dirname, '..', '..', 'node_modules/@fontsource/noto-sans-devanagari/files', spec.file),
+    ];
+    const p = candidates.find((c) => fs.existsSync(c));
+    if (p) {
+      css += `@font-face { font-family: 'Noto Sans Devanagari'; font-weight: ${spec.weight}; src: url('data:font/woff2;base64,${fs.readFileSync(p).toString('base64')}') format('woff2'); }`;
     }
-  });
+  }
   return css;
 }
 
@@ -110,7 +114,7 @@ export function renderAdminReportHtml(data: ReportSummaryData): string {
   <div class="banner">
     <div>
       <h1>BPL Season 10 — संघ मालकी नोंदणी अहवाल (Official Report)</h1>
-      <p>बेलेवाडी प्रीमियर लीग (हंगाम १०)</p>
+      <p>बेलवाडी प्रीमियर लीग (हंगाम १०)</p>
     </div>
     <div style="text-align:right; font-size:9px;">
       Generated: ${escapeHtml(data.generatedAt)}

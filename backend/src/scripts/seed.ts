@@ -3,7 +3,7 @@ import path from 'path';
 import bcrypt from 'bcryptjs';
 import mysql from 'mysql2/promise';
 import { env } from '../config/env';
-import { pool } from '../config/database';
+import { getPool } from '../config/database';
 import { seedDefaultSettings } from '../services/settingsService';
 
 async function runSeed() {
@@ -42,7 +42,7 @@ async function runSeed() {
 
   // Seed default development admin user using bcrypt
   const passwordHash = await bcrypt.hash(env.seedAdmin.password, 12);
-  await pool.query(
+  await getPool().query(
     `INSERT INTO admin_users (name, email, password_hash, role, status)
      VALUES (?, ?, ?, 'super_admin', 'active')
      ON DUPLICATE KEY UPDATE
@@ -52,7 +52,7 @@ async function runSeed() {
   );
 
   console.log(`[Seed] Admin user ensured: ${env.seedAdmin.email}`);
-  await pool.end();
+  await getPool().end();
 }
 
 runSeed()

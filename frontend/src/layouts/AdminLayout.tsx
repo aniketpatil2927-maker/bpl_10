@@ -54,7 +54,7 @@ export const AdminLayout: React.FC = () => {
         )}
         <BplCrestLogo className="w-20 h-20 mx-auto drop-shadow-[0_6px_16px_rgba(245,158,11,0.35)]" />
         <h2 className="mt-2 text-base font-extrabold tracking-tight text-white font-devanagari">
-          बेलेवाडी प्रीमियर लीग
+          बेलवाडी प्रीमियर लीग
         </h2>
         <p className="text-xs font-bold text-amber-300 tracking-wide mt-0.5">BPL - Season 10</p>
         <div className="mt-2 inline-block px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-500/25 via-amber-400/30 to-amber-500/25 border border-amber-400/50 text-[10px] font-extrabold tracking-wider text-amber-300 uppercase">
