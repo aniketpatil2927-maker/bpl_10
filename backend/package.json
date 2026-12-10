@@ -4,6 +4,7 @@
   "private": true,
   "type": "commonjs",
   "main": "dist/server.js",
+  "packageManager": "npm@11.5.1",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"

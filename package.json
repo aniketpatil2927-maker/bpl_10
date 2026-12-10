@@ -4,6 +4,7 @@
   "private": true,
   "description": "BPL Season 10 Team Ownership Registration System",
   "main": "backend/dist/server.js",
+  "packageManager": "npm@11.5.1",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
