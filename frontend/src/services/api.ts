@@ -1,0 +1,255 @@
+import axios from 'axios';
+import {
+  AdminRegistration,
+  AdminUser,
+  BplAdminSettings,
+  BplPublicSettings,
+  DashboardData,
+  PaginatedRegistrations,
+  PublicRegistration,
+  Team,
+} from '../types';
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
+const TOKEN_STORAGE_KEY = 'bpl_admin_token';
+const ADMIN_USER_KEY = 'bpl_admin_user';
+
+export function getStoredAdminToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setStoredAdminSession(token: string, admin: AdminUser, rememberMe: boolean): void {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+  sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_USER_KEY);
+  sessionStorage.removeItem(ADMIN_USER_KEY);
+
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem(TOKEN_STORAGE_KEY, token);
+  storage.setItem(ADMIN_USER_KEY, JSON.stringify(admin));
+}
+
+export function getStoredAdminUser(): AdminUser | null {
+  const raw = localStorage.getItem(ADMIN_USER_KEY) || sessionStorage.getItem(ADMIN_USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AdminUser;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAdminSession(): void {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+  sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_USER_KEY);
+  sessionStorage.removeItem(ADMIN_USER_KEY);
+}
+
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000,
+});
+
+apiClient.interceptors.request.use((config) => {
+  const token = getStoredAdminToken();
+  if (token && config.url?.startsWith('/admin')) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      error.response?.status === 401 &&
+      window.location.pathname.startsWith('/admin') &&
+      window.location.pathname !== '/admin/login'
+    ) {
+      clearAdminSession();
+      window.location.href = '/admin/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Public APIs
+export async function fetchPublicTeams(): Promise<Team[]> {
+  const res = await apiClient.get<{ success: boolean; data: Team[] }>('/teams');
+  return res.data.data;
+}
+
+export async function fetchPublicSettings(): Promise<BplPublicSettings> {
+  const res = await apiClient.get<{ success: boolean; data: BplPublicSettings }>(
+    '/public/settings'
+  );
+  return res.data.data;
+}
+
+export async function submitRegistration(payload: {
+  owner_name: string;
+  mobile: string;
+  gender: 'male' | 'female';
+  team_id: number;
+  co_owner_name?: string;
+  feedback?: string;
+  declaration_accepted: boolean;
+}) {
+  const res = await apiClient.post<{
+    success: boolean;
+    message: string;
+    data: {
+      registration: PublicRegistration;
+      documentReady: boolean;
+      documentError: string | null;
+    };
+  }>('/registrations', payload);
+  return res.data.data;
+}
+
+export function getPublicDocumentUrl(
+  registrationNo: string,
+  type: 'pdf' | 'png',
+  download = false
+): string {
+  return `${API_BASE_URL}/registrations/${encodeURIComponent(
+    registrationNo
+  )}/document?type=${type}&download=${download ? 'true' : 'false'}`;
+}
+
+// Admin APIs
+export async function loginAdminApi(payload: {
+  email: string;
+  password: string;
+  rememberMe: boolean;
+}) {
+  const res = await apiClient.post<{
+    success: boolean;
+    data: { token: string; admin: AdminUser };
+  }>('/admin/login', payload);
+  return res.data.data;
+}
+
+export async function fetchDashboardData(): Promise<DashboardData> {
+  const res = await apiClient.get<{ success: boolean; data: DashboardData }>(
+    '/admin/dashboard'
+  );
+  return res.data.data;
+}
+
+export async function fetchAdminRegistrations(params: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  teamId?: string;
+  gender?: string;
+  status?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}): Promise<PaginatedRegistrations> {
+  const res = await apiClient.get<{ success: boolean; data: PaginatedRegistrations }>(
+    '/admin/registrations',
+    { params }
+  );
+  return res.data.data;
+}
+
+export async function fetchAdminRegistrationById(id: number): Promise<AdminRegistration> {
+  const res = await apiClient.get<{ success: boolean; data: AdminRegistration }>(
+    `/admin/registrations/${id}`
+  );
+  return res.data.data;
+}
+
+export async function updateAdminRegistration(
+  id: number,
+  payload: {
+    owner_name: string;
+    mobile: string;
+    gender: 'male' | 'female';
+    team_id: number;
+    co_owner_name: string | null;
+    feedback: string | null;
+    status: 'pending' | 'approved' | 'rejected';
+    final_bid_amount: number | null;
+    payment_received: boolean;
+    office_notes: string | null;
+  }
+): Promise<AdminRegistration> {
+  const res = await apiClient.put<{ success: boolean; data: AdminRegistration }>(
+    `/admin/registrations/${id}`,
+    payload
+  );
+  return res.data.data;
+}
+
+export async function deleteAdminRegistration(id: number): Promise<void> {
+  await apiClient.delete(`/admin/registrations/${id}`);
+}
+
+export async function fetchAdminTeams(): Promise<Team[]> {
+  const res = await apiClient.get<{ success: boolean; data: Team[] }>('/admin/teams');
+  return res.data.data;
+}
+
+export async function fetchAdminSettings(): Promise<BplAdminSettings> {
+  const res = await apiClient.get<{ success: boolean; data: BplAdminSettings }>(
+    '/admin/settings'
+  );
+  return res.data.data;
+}
+
+export async function updateAdminSettings(
+  payload: BplAdminSettings
+): Promise<BplAdminSettings> {
+  const res = await apiClient.put<{ success: boolean; data: BplAdminSettings }>(
+    '/admin/settings',
+    payload
+  );
+  return res.data.data;
+}
+
+export async function changeAdminPasswordApi(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  await apiClient.post('/admin/change-password', payload);
+}
+
+export function getAdminDocumentUrl(
+  id: number,
+  type: 'pdf' | 'png',
+  download = false,
+  regenerate = false
+): string {
+  const token = getStoredAdminToken() || '';
+  return `${API_BASE_URL}/admin/registrations/${id}/document?type=${type}&download=${
+    download ? 'true' : 'false'
+  }&regenerate=${regenerate ? 'true' : 'false'}&token=${encodeURIComponent(token)}`;
+}
+
+export async function downloadAdminExport(
+  kind: 'excel' | 'pdf',
+  filters?: Record<string, string | undefined>
+): Promise<void> {
+  const res = await apiClient.get(`/admin/export/${kind}`, {
+    params: filters,
+    responseType: 'blob',
+  });
+  const blobUrl = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute(
+    'download',
+    kind === 'excel'
+      ? 'BPL_Season_10_Registrations_2027.xlsx'
+      : 'BPL_Season_10_Report_2027.pdf'
+  );
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+}

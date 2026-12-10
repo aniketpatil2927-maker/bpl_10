@@ -1,0 +1,97 @@
+import { NextFunction, Request, Response } from 'express';
+import {
+  createPublicRegistration,
+  getActiveTeams,
+  getPublicRegistrationStatus,
+  resolveDocumentFileByRegNo,
+} from '../services/registrationService';
+import { getSettings } from '../services/settingsService';
+
+export async function listTeamsHandler(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const teams = await getActiveTeams();
+    res.json({ success: true, data: teams });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPublicConfigHandler(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const settings = await getSettings();
+    res.json({
+      success: true,
+      data: {
+        season_title: settings.season_title,
+        form_subtitle: settings.form_subtitle,
+        event_info: settings.event_info,
+        declaration_text: settings.declaration_text,
+        rules_items: settings.rules_items,
+        prize_items: settings.prize_items,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createRegistrationHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const result = await createPublicRegistration(req.body);
+    res.status(201).json({
+      success: true,
+      message: 'नोंदणी यशस्वीरित्या पूर्ण झाली आहे!',
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getRegistrationStatusHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const regNo = String(req.params.registrationNo || '');
+    const data = await getPublicRegistrationStatus(regNo);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPublicDocumentHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const regNo = String(req.params.registrationNo || '');
+    const type = req.query.type === 'png' ? 'png' : 'pdf';
+    const download = req.query.download === 'true';
+
+    const { fullPath, filename } = await resolveDocumentFileByRegNo(regNo, type);
+    res.setHeader('Content-Type', type === 'pdf' ? 'application/pdf' : 'image/png');
+    res.setHeader(
+      'Content-Disposition',
+      `${download ? 'attachment' : 'inline'}; filename="${filename}"`
+    );
+    res.sendFile(fullPath);
+  } catch (err) {
+    next(err);
+  }
+}
