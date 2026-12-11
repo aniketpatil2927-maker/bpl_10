@@ -71,6 +71,14 @@ const healthHandler = async (_req: Request, res: Response) => {
   });
 };
 
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    service: 'BPL Season 10 API',
+    health: '/api/health',
+  });
+});
+
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 
