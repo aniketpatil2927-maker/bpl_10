@@ -13,14 +13,16 @@ import {
   FileSpreadsheet,
   FileText,
   Hourglass,
-  Layers,
   Loader2,
   Pencil,
   Phone,
   Plus,
   RotateCw,
   Search,
+  Shield,
+  Shirt,
   Trash2,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -32,32 +34,24 @@ import {
   getAdminDocumentUrl,
 } from '../../services/api';
 import { AdminRegistration, DashboardData } from '../../types';
-import { formatDateTime } from '../../utils/formatters';
-import { TeamEmblem } from '../../utils/teamLogos';
-
-const TEAM_COLORS = [
-  '#3B82F6', // राजगड राजराणी - Blue
-  '#F97316', // सिंहगड रक्षक - Orange
-  '#EF4444', // रायगड रणवीर - Red
-  '#8B5CF6', // प्रतापगड शिलेदार - Purple
-  '#10B981', // शिवनेरी योद्धा - Green
-  '#EAB308', // प्रतापगड हिलरोज - Gold
-];
+import {
+  formatAvailabilityMarathi,
+  formatPlayerRoleShort,
+} from '../../utils/formatters';
 
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadingDash, setLoadingDash] = useState(true);
 
-  // Recent registrations table states (live paginated from backend)
   const [items, setItems] = useState<AdminRegistration[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
   const [loadingTable, setLoadingTable] = useState(true);
 
-  // Filters
   const [search, setSearch] = useState('');
-  const [teamId, setTeamId] = useState('');
+  const [playerRole, setPlayerRole] = useState('');
+  const [availability, setAvailability] = useState('');
   const [status, setStatus] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -79,7 +73,8 @@ export const DashboardPage: React.FC = () => {
         page,
         limit: 5,
         search: search || undefined,
-        teamId: teamId || undefined,
+        playerRole: playerRole || undefined,
+        availability: availability || undefined,
         status: status || undefined,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
@@ -90,7 +85,7 @@ export const DashboardPage: React.FC = () => {
     } finally {
       setLoadingTable(false);
     }
-  }, [page, search, teamId, status, dateFrom, dateTo]);
+  }, [page, search, playerRole, availability, status, dateFrom, dateTo]);
 
   useEffect(() => {
     loadDashboard();
@@ -111,7 +106,7 @@ export const DashboardPage: React.FC = () => {
   const handleDelete = async (reg: AdminRegistration) => {
     if (
       !window.confirm(
-        `नोंदणी ${reg.registration_no} (${reg.owner_name}) हटवायची आहे का? (Delete this registration?)`
+        `नोंदणी ${reg.registration_no} (${reg.player_name}) हटवायची आहे का? (Delete this player registration?)`
       )
     ) {
       return;
@@ -125,7 +120,8 @@ export const DashboardPage: React.FC = () => {
     try {
       await downloadAdminExport(kind, {
         search: search || undefined,
-        teamId: teamId || undefined,
+        playerRole: playerRole || undefined,
+        availability: availability || undefined,
         status: status || undefined,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
@@ -146,20 +142,23 @@ export const DashboardPage: React.FC = () => {
   if (!data) return null;
 
   const totalCount = data.stats.total;
-  const malePct = totalCount > 0 ? ((data.stats.male / totalCount) * 100).toFixed(1) : '0.0';
-
-  // Donut SVG math (radius = 44, circumference = 2 * pi * 44 ≈ 276.46)
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
-  const maleRatio = totalCount > 0 ? data.stats.male / totalCount : 0;
-  const maleDash = maleRatio * circumference;
 
-  const maxBarCount = Math.max(1, ...data.teamStats.map((t) => t.count));
+  // Build donut segments for the 4 roles
+  let offsetAcc = 0;
+  const roleSegments = data.roleStats.map((r) => {
+    const ratio = totalCount > 0 ? r.count / totalCount : 0;
+    const dash = ratio * circumference;
+    const seg = { ...r, dash, offset: -offsetAcc };
+    offsetAcc += dash;
+    return seg;
+  });
 
+  const maxBarCount = Math.max(1, ...data.roleStats.map((r) => r.count));
   const showingFrom = totalRecords === 0 ? 0 : (page - 1) * 5 + 1;
   const showingTo = Math.min(page * 5, totalRecords);
 
-  // Page number pills
   const pageNumbers: number[] = [];
   for (let p = 1; p <= Math.min(totalPages, 5); p += 1) {
     pageNumbers.push(p);
@@ -169,7 +168,6 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-4">
       {/* ROW 1: 6 KPI CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        {/* 1. Total */}
         <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/70 to-blue-100/60 p-3.5 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-blue-100 text-blue-700 shrink-0">
@@ -177,9 +175,9 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-slate-800 font-devanagari truncate">
-                एकूण नोंदणी
+                एकूण खेळाडू
               </p>
-              <p className="text-[10px] font-medium text-slate-500 truncate">Total Registrations</p>
+              <p className="text-[10px] font-medium text-slate-500 truncate">Total Players</p>
             </div>
           </div>
           <p className="text-2xl font-black text-[#0F274A] text-center mt-2.5">
@@ -187,7 +185,6 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* 2. Today's */}
         <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/70 to-amber-100/60 p-3.5 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
@@ -197,9 +194,7 @@ export const DashboardPage: React.FC = () => {
               <p className="text-xs font-extrabold text-slate-800 font-devanagari truncate">
                 आजची नोंदणी
               </p>
-              <p className="text-[10px] font-medium text-slate-500 truncate">
-                Today&apos;s Registrations
-              </p>
+              <p className="text-[10px] font-medium text-slate-500 truncate">Today&apos;s Reg.</p>
             </div>
           </div>
           <p className="text-2xl font-black text-amber-700 text-center mt-2.5">
@@ -207,41 +202,40 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* 3. Male */}
         <div className="rounded-2xl border border-sky-200/80 bg-gradient-to-br from-white via-sky-50/70 to-sky-100/50 p-3.5 shadow-sm">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-sky-100 text-blue-700 flex items-center justify-center font-black text-base shrink-0">
-              ♂
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-extrabold text-slate-800 font-devanagari truncate">पुरुष</p>
-              <p className="text-[10px] font-medium text-slate-500 truncate">Male</p>
-            </div>
-          </div>
-          <p className="text-2xl font-black text-[#0F274A] text-center mt-2.5">
-            {data.stats.male}
-          </p>
-        </div>
-
-        {/* 4. Teams Filled */}
-        <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/70 to-emerald-100/50 p-3.5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
-              <Layers className="w-4 h-4" />
+            <div className="p-2 rounded-xl bg-sky-100 text-blue-700 shrink-0">
+              <Trophy className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-slate-800 font-devanagari truncate">
-                संघ पूर्ण
+                फलंदाज / गोलंदाज
               </p>
-              <p className="text-[10px] font-medium text-slate-500 truncate">Teams Filled</p>
+              <p className="text-[10px] font-medium text-slate-500 truncate">Bat / Bowl</p>
             </div>
           </div>
-          <p className="text-2xl font-black text-emerald-700 text-center mt-2.5">
-            {data.stats.teamsFilled} / {data.stats.totalTeams}
+          <p className="text-2xl font-black text-[#0F274A] text-center mt-2.5">
+            {data.stats.batsman} / {data.stats.bowler}
           </p>
         </div>
 
-        {/* 6. Pending */}
+        <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-white via-indigo-50/70 to-indigo-100/50 p-3.5 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-xl bg-indigo-100 text-indigo-700 shrink-0">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-slate-800 font-devanagari truncate">
+                अष्टपैलू / यष्टीरक्षक
+              </p>
+              <p className="text-[10px] font-medium text-slate-500 truncate">All-R / WK</p>
+            </div>
+          </div>
+          <p className="text-2xl font-black text-indigo-800 text-center mt-2.5">
+            {data.stats.allRounder} / {data.stats.wicketKeeper}
+          </p>
+        </div>
+
         <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-white via-orange-50/70 to-amber-100/50 p-3.5 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-orange-100 text-amber-700 shrink-0">
@@ -259,7 +253,6 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* 6. Approved */}
         <div className="rounded-2xl border border-green-200/80 bg-gradient-to-br from-white via-green-50/70 to-emerald-100/60 p-3.5 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
@@ -276,68 +269,85 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ROW 2: TEAM-WISE REGISTRATIONS (LEFT) + REGISTRATION ANALYTICS (RIGHT) */}
+      {/* ROW 2: ROLE & AVAILABILITY CARDS (LEFT) + ANALYTICS (RIGHT) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* Left: 6 Team Mini-Cards */}
-        <div className="xl:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
-          <div className="flex items-center gap-2 mb-3.5">
-            <Users className="w-4 h-4 text-[#0F274A]" />
-            <h2 className="text-sm font-extrabold text-[#0F274A] font-devanagari">
-              संघानुसार नोंदणी{' '}
-              <span className="font-sans font-bold text-slate-500">(Team-wise Registrations)</span>
-            </h2>
+        {/* Left: Role-wise & Availability Cards */}
+        <div className="xl:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#0F274A]" />
+              <h2 className="text-sm font-extrabold text-[#0F274A] font-devanagari">
+                भूमिकानिहाय खेळाडू{' '}
+                <span className="font-sans font-bold text-slate-500">(Player Roles)</span>
+              </h2>
+            </div>
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              Fee Paid: {data.stats.feePaidCount} • Kit Issued: {data.stats.kitIssuedCount}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {data.teamStats.map((team, idx) => {
-              const color = TEAM_COLORS[idx % TEAM_COLORS.length];
-              const pct = totalCount > 0 ? Math.round((team.count / totalCount) * 100) : 0;
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {data.roleStats.map((role) => {
+              const pct = totalCount > 0 ? Math.round((role.count / totalCount) * 100) : 0;
               return (
                 <div
-                  key={team.id}
-                  className="rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:shadow-sm transition p-2.5 flex items-center gap-2.5"
+                  key={role.role}
+                  className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 space-y-1.5"
                 >
-                  <TeamEmblem code={team.code} className="w-11 h-11 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-extrabold text-[#0F274A] font-devanagari truncate">
-                      {team.name_marathi}
-                    </p>
-                    <p className="text-[11px] font-bold text-slate-600 font-devanagari mt-0.5">
-                      {team.count} नोंदणी
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${team.count === 0 ? 0 : Math.max(12, pct)}%`,
-                            backgroundColor: color,
-                          }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-500 shrink-0">
-                        {pct}%
-                      </span>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-extrabold text-[#0F274A] font-devanagari">
+                        {role.labelMarathi}
+                      </p>
+                      <p className="text-[10px] text-slate-500">{role.labelEnglish}</p>
                     </div>
+                    <span className="text-sm font-black text-[#0F274A]">
+                      {role.count}{' '}
+                      <span className="text-[11px] font-semibold text-slate-500">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${role.count === 0 ? 0 : Math.max(8, pct)}%`,
+                        backgroundColor: role.color,
+                      }}
+                    />
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {/* Availability strip */}
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            {data.availabilityStats.map((av) => (
+              <div
+                key={av.availability}
+                className="rounded-xl bg-blue-50/60 border border-blue-100 px-3 py-2 text-center"
+              >
+                <p className="text-[10px] font-bold text-slate-600 font-devanagari truncate">
+                  {av.labelMarathi}
+                </p>
+                <p className="text-base font-black text-[#0F274A] mt-0.5">{av.count}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Right: Registration Analytics (Donut + Vertical Bar Chart) */}
+        {/* Right: Registration Analytics (Role Donut + Bar Chart) */}
         <div className="xl:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col">
           <div className="flex items-center gap-2 mb-3">
             <BarChart2 className="w-4 h-4 text-[#0F274A]" />
             <h2 className="text-sm font-extrabold text-[#0F274A] font-devanagari">
               नोंदणीचे विश्लेषण{' '}
-              <span className="font-sans font-bold text-slate-500">(Registration Analytics)</span>
+              <span className="font-sans font-bold text-slate-500">(Player Analytics)</span>
             </h2>
           </div>
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-            {/* Gender Donut Chart */}
+            {/* Donut Chart */}
             <div className="sm:col-span-5 flex items-center justify-center gap-3">
               <div className="relative w-28 h-28 shrink-0">
                 <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90">
@@ -349,74 +359,76 @@ export const DashboardPage: React.FC = () => {
                     stroke="#E2E8F0"
                     strokeWidth="15"
                   />
-                  {totalCount > 0 && (
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r={radius}
-                      fill="none"
-                      stroke="#2563EB"
-                      strokeWidth="15"
-                      strokeDasharray={`${maleDash} ${circumference}`}
-                      strokeDashoffset={0}
-                    />
-                  )}
+                  {totalCount > 0 &&
+                    roleSegments.map((seg) => (
+                      <circle
+                        key={seg.role}
+                        cx="56"
+                        cy="56"
+                        r={radius}
+                        fill="none"
+                        stroke={seg.color}
+                        strokeWidth="15"
+                        strokeDasharray={`${seg.dash} ${circumference}`}
+                        strokeDashoffset={seg.offset}
+                      />
+                    ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-xl font-black text-[#0F274A] leading-none">
                     {totalCount}
                   </span>
                   <span className="text-[9px] font-bold text-slate-500 font-devanagari mt-0.5">
-                    एकूण नोंदणी
+                    एकूण खेळाडू
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-start gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600 mt-1 shrink-0" />
-                  <div>
-                    <p className="font-bold text-slate-700 font-devanagari">पुरुष (Male)</p>
-                    <p className="font-extrabold text-[#0F274A]">
-                      {data.stats.male}{' '}
-                      <span className="font-medium text-slate-500">({malePct}%)</span>
-                    </p>
+              <div className="space-y-1.5 text-[11px]">
+                {data.roleStats.map((r) => (
+                  <div key={r.role} className="flex items-center gap-1.5">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: r.color }}
+                    />
+                    <span className="font-bold text-slate-700 font-devanagari">
+                      {r.labelMarathi}:
+                    </span>
+                    <span className="font-extrabold text-[#0F274A]">{r.count}</span>
                   </div>
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* Vertical Colored Bar Chart */}
+            {/* Vertical Bar Chart */}
             <div className="sm:col-span-7 border-t sm:border-t-0 sm:border-l border-slate-100 pt-3 sm:pt-0 sm:pl-4">
               <p className="text-xs font-bold text-center text-slate-700 font-devanagari mb-2">
-                संघानुसार नोंदणी संख्या
+                भूमिकानिहाय खेळाडू संख्या
               </p>
-              <div className="relative h-36 flex items-end justify-between gap-2 px-1 pt-4 border-b border-slate-200">
-                {/* Horizontal gridlines */}
+              <div className="relative h-36 flex items-end justify-between gap-4 px-2 pt-4 border-b border-slate-200">
                 <div className="pointer-events-none absolute inset-x-0 top-4 bottom-0 flex flex-col justify-between">
                   {[0, 1, 2, 3].map((line) => (
                     <div key={line} className="border-t border-dashed border-slate-200/80 w-full" />
                   ))}
                 </div>
 
-                {data.teamStats.map((team, idx) => {
-                  const color = TEAM_COLORS[idx % TEAM_COLORS.length];
+                {data.roleStats.map((r) => {
                   const barHeightPct =
-                    team.count === 0 ? 4 : Math.max(12, Math.round((team.count / maxBarCount) * 100));
+                    r.count === 0 ? 4 : Math.max(12, Math.round((r.count / maxBarCount) * 100));
                   return (
                     <div
-                      key={team.id}
+                      key={r.role}
                       className="relative z-10 flex-1 flex flex-col items-center justify-end h-full"
                     >
                       <span className="text-[11px] font-extrabold text-[#0F274A] mb-1">
-                        {team.count}
+                        {r.count}
                       </span>
-                      <div className="w-full max-w-[28px] flex-1 flex items-end">
+                      <div className="w-full max-w-[34px] flex-1 flex items-end">
                         <div
-                          className="w-full rounded-t-md transition-all duration-500 shadow-xs"
+                          className="w-full rounded-t-md transition-all duration-500"
                           style={{
                             height: `${barHeightPct}%`,
-                            backgroundColor: color,
+                            backgroundColor: r.color,
                           }}
                         />
                       </div>
@@ -425,34 +437,29 @@ export const DashboardPage: React.FC = () => {
                 })}
               </div>
 
-              <div className="grid grid-cols-6 gap-1 mt-1.5 text-center">
-                {data.teamStats.map((team) => {
-                  const parts = team.name_marathi.split(' ');
-                  return (
-                    <div
-                      key={team.id}
-                      className="text-[9.5px] leading-tight font-semibold text-slate-600 font-devanagari"
-                    >
-                      <div className="truncate">{parts[0]}</div>
-                      <div className="truncate">{parts.slice(1).join(' ')}</div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-4 gap-1 mt-1.5 text-center">
+                {data.roleStats.map((r) => (
+                  <div
+                    key={r.role}
+                    className="text-[10px] font-bold text-slate-600 font-devanagari truncate"
+                  >
+                    {r.labelMarathi}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ROW 3: RECENT REGISTRATIONS TABLE */}
+      {/* ROW 3: RECENT PLAYER REGISTRATIONS TABLE */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        {/* Card Header + Actions */}
         <div className="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ClipboardList className="w-4 h-4 text-[#0F274A]" />
             <h2 className="text-sm sm:text-base font-extrabold text-[#0F274A] font-devanagari">
-              अलीकडील नोंदणी{' '}
-              <span className="font-sans font-bold text-slate-500">(Recent Registrations)</span>
+              अलीकडील खेळाडू नोंदणी{' '}
+              <span className="font-sans font-bold text-slate-500">(Recent Players)</span>
             </h2>
           </div>
 
@@ -461,7 +468,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               disabled={exporting !== null}
               onClick={() => handleExport('excel')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-60"
             >
               {exporting === 'excel' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -475,7 +482,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               disabled={exporting !== null}
               onClick={() => handleExport('pdf')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-60"
             >
               {exporting === 'pdf' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -490,7 +497,7 @@ export const DashboardPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 text-[#071836] text-xs font-extrabold hover:brightness-105 transition shadow-sm font-devanagari"
             >
               <Plus className="w-3.5 h-3.5" />
-              नवीन नोंदणी पहा
+              सर्व नोंदणी पहा
             </Link>
           </div>
         </div>
@@ -506,25 +513,38 @@ export const DashboardPage: React.FC = () => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="नाव / मोबाईल / नोंदणी क्रमांक शोधा..."
+              placeholder="नाव / मोबाईल / जर्सी / नोंदणी क्रमांक शोधा..."
               className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-devanagari focus:outline-none focus:border-[#0F274A]"
             />
           </div>
 
           <select
-            value={teamId}
+            value={playerRole}
             onChange={(e) => {
-              setTeamId(e.target.value);
+              setPlayerRole(e.target.value);
               setPage(1);
             }}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 font-devanagari"
           >
-            <option value="">सर्व संघ (All Teams)</option>
-            {data.teamStats.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name_marathi}
-              </option>
-            ))}
+            <option value="">सर्व भूमिका (All Roles)</option>
+            <option value="batsman">फलंदाज (Batsman)</option>
+            <option value="bowler">गोलंदाज (Bowler)</option>
+            <option value="all_rounder">अष्टपैलू (All-Rounder)</option>
+            <option value="wk">यष्टीरक्षक (WK)</option>
+          </select>
+
+          <select
+            value={availability}
+            onChange={(e) => {
+              setAvailability(e.target.value);
+              setPage(1);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 font-devanagari"
+          >
+            <option value="">सर्व उपलब्धता (Availability)</option>
+            <option value="feb_28">२८ फेब्रुवारी २०२७</option>
+            <option value="mar_1">१ मार्च २०२७</option>
+            <option value="both">दोन्ही दिवस उपलब्ध</option>
           </select>
 
           <select
@@ -583,27 +603,31 @@ export const DashboardPage: React.FC = () => {
               <tr className="bg-[#0F274A] text-white text-xs">
                 <th className="px-4 py-2.5">
                   <div className="font-bold font-devanagari">नोंदणी क्रमांक</div>
-                  <div className="text-[10px] font-medium text-slate-300">Registration No.</div>
+                  <div className="text-[10px] font-medium text-slate-300">Reg. No.</div>
                 </th>
                 <th className="px-4 py-2.5">
-                  <div className="font-bold font-devanagari">संघ मालकाचे नाव</div>
-                  <div className="text-[10px] font-medium text-slate-300">Owner Name</div>
+                  <div className="font-bold font-devanagari">खेळाडूचे नाव</div>
+                  <div className="text-[10px] font-medium text-slate-300">Player Name</div>
                 </th>
                 <th className="px-4 py-2.5">
                   <div className="font-bold font-devanagari">मोबाईल</div>
                   <div className="text-[10px] font-medium text-slate-300">Mobile</div>
                 </th>
                 <th className="px-4 py-2.5">
-                  <div className="font-bold font-devanagari">लिंग</div>
-                  <div className="text-[10px] font-medium text-slate-300">Gender</div>
+                  <div className="font-bold font-devanagari">भूमिका</div>
+                  <div className="text-[10px] font-medium text-slate-300">Role</div>
                 </th>
                 <th className="px-4 py-2.5">
-                  <div className="font-bold font-devanagari">संघ</div>
-                  <div className="text-[10px] font-medium text-slate-300">Team</div>
+                  <div className="font-bold font-devanagari">जर्सी नाव / क्र.</div>
+                  <div className="text-[10px] font-medium text-slate-300">Jersey</div>
                 </th>
                 <th className="px-4 py-2.5">
-                  <div className="font-bold font-devanagari">नोंदणी दिनांक</div>
-                  <div className="text-[10px] font-medium text-slate-300">Submitted Date</div>
+                  <div className="font-bold font-devanagari">साईज (जर्सी/पँट)</div>
+                  <div className="text-[10px] font-medium text-slate-300">Kit Size</div>
+                </th>
+                <th className="px-4 py-2.5">
+                  <div className="font-bold font-devanagari">उपलब्धता</div>
+                  <div className="text-[10px] font-medium text-slate-300">Availability</div>
                 </th>
                 <th className="px-4 py-2.5 text-center">
                   <div className="font-bold font-devanagari">स्थिती</div>
@@ -618,19 +642,22 @@ export const DashboardPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
               {loadingTable ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center">
+                  <td colSpan={9} className="px-4 py-10 text-center">
                     <Loader2 className="w-6 h-6 animate-spin text-[#0F274A] mx-auto" />
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-slate-400 text-sm">
-                    कोणतीही नोंदणी आढळली नाही. (No registrations found yet.)
+                  <td colSpan={9} className="px-4 py-10 text-center text-slate-400 text-sm">
+                    कोणतीही खेळाडू नोंदणी आढळली नाही. (No player registrations yet.)
                   </td>
                 </tr>
               ) : (
                 items.map((reg) => {
-                  const matchedTeam = data.teamStats.find((t) => t.id === reg.team_id);
+                  const jerseySizeText =
+                    reg.jersey_size === 'other' && reg.jersey_size_other
+                      ? `Other(${reg.jersey_size_other})`
+                      : reg.jersey_size;
                   return (
                     <tr key={reg.id} className="hover:bg-blue-50/35 transition-colors">
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -642,7 +669,7 @@ export const DashboardPage: React.FC = () => {
                         </Link>
                       </td>
                       <td className="px-4 py-3 font-bold text-slate-900 font-devanagari">
-                        {reg.owner_name}
+                        {reg.player_name}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-slate-700">
                         <span className="inline-flex items-center gap-1.5">
@@ -652,25 +679,20 @@ export const DashboardPage: React.FC = () => {
                           <span className="font-medium">{reg.mobile}</span>
                         </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-devanagari">
-                        <span className="inline-flex items-center gap-1 font-semibold text-blue-700">
-                          <span>♂</span> पुरुष
-                        </span>
+                      <td className="px-4 py-3 whitespace-nowrap font-bold text-navy-800 font-devanagari">
+                        {formatPlayerRoleShort(reg.player_role)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-2 font-bold text-slate-800 font-devanagari">
-                          <TeamEmblem
-                            code={matchedTeam?.code || 'rajgad-rajrani'}
-                            className="w-6 h-6 shrink-0"
-                          />
-                          <span>{reg.team_name}</span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                          <Shirt className="w-3.5 h-3.5 text-amber-600" />
+                          {reg.jersey_name} (#{reg.jersey_number})
                         </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          {formatDateTime(reg.submitted_at)}
-                        </span>
+                      <td className="px-4 py-3 whitespace-nowrap font-semibold text-slate-700">
+                        {jerseySizeText} / {reg.track_pant_size}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-xs font-semibold text-slate-700 font-devanagari">
+                        {formatAvailabilityMarathi(reg.availability)}
                       </td>
                       <td className="px-4 py-3 text-center">
                         <StatusBadge status={reg.status} />
@@ -679,7 +701,7 @@ export const DashboardPage: React.FC = () => {
                         <div className="flex items-center justify-center gap-1.5">
                           <Link
                             to={`/admin/registrations/${reg.id}`}
-                            title="View Details"
+                            title="View Details & Form PDF"
                             className="p-1.5 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-blue-50 transition"
                           >
                             <Eye className="w-4 h-4" />
@@ -693,7 +715,7 @@ export const DashboardPage: React.FC = () => {
                           </a>
                           <Link
                             to={`/admin/registrations/${reg.id}?edit=1`}
-                            title="Edit Registration"
+                            title="Edit Player"
                             className="p-1.5 rounded-lg text-slate-600 hover:text-amber-700 hover:bg-amber-50 transition"
                           >
                             <Pencil className="w-4 h-4" />

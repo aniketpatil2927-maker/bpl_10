@@ -1,5 +1,4 @@
 import path from 'path';
-import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 import { Registration, Team } from '../models/types';
 import { getRegistrationRepository, getTeamRepository } from '../repositories';
@@ -20,13 +19,18 @@ export async function getActiveTeams(): Promise<Team[]> {
 export function toPublicRegistrationDto(reg: Registration) {
   return {
     registration_no: reg.registration_no,
-    owner_name: reg.owner_name,
+    player_name: reg.player_name,
     mobile: reg.mobile,
-    gender: reg.gender,
-    team_id: reg.team_id,
-    team_name: reg.team_name,
-    co_owner_name: reg.co_owner_name,
-    feedback: reg.feedback,
+    alternate_mobile: reg.alternate_mobile,
+    player_role: reg.player_role,
+    jersey_name: reg.jersey_name,
+    jersey_number: reg.jersey_number,
+    jersey_size: reg.jersey_size,
+    jersey_size_other: reg.jersey_size_other,
+    track_pant_size: reg.track_pant_size,
+    bpl_experience: reg.bpl_experience,
+    availability: reg.availability,
+    has_photo: Boolean(reg.photo_data),
     status: reg.status,
     submitted_at: reg.submitted_at,
     has_pdf: Boolean(reg.pdf_path),
@@ -36,13 +40,13 @@ export function toPublicRegistrationDto(reg: Registration) {
 
 export async function createPublicRegistration(input: CreateRegistrationInput) {
   const regRepo = getRegistrationRepository();
-  const teamRepo = getTeamRepository();
   const settings = await getSettings();
 
   const normalizedMobile = normalizeIndianMobile(input.mobile);
-  const ownerName = sanitizeText(input.owner_name);
-  const coOwnerName = sanitizeText(input.co_owner_name) || null;
-  const feedback = sanitizeText(input.feedback) || null;
+  const normalizedAlt =
+    input.alternate_mobile && input.alternate_mobile.trim()
+      ? normalizeIndianMobile(input.alternate_mobile)
+      : null;
 
   if (settings.prevent_duplicate_mobile) {
     const existing = await regRepo.findByMobile(normalizedMobile);
@@ -55,26 +59,26 @@ export async function createPublicRegistration(input: CreateRegistrationInput) {
     }
   }
 
-  const team = await teamRepo.findById(input.team_id);
-  if (!team || team.status !== 'active') {
-    throw new AppError('कृपया वैध सक्रिय संघ निवडा.', 400, 'INVALID_TEAM');
-  }
-
   const registration = await regRepo.create({
-    owner_name: ownerName,
+    player_name: sanitizeText(input.player_name),
     mobile: normalizedMobile,
-    gender: input.gender,
-    team_id: team.id,
-    team_name: team.name_marathi,
-    co_owner_name: coOwnerName,
-    feedback,
+    alternate_mobile: normalizedAlt,
+    player_role: input.player_role,
+    jersey_name: sanitizeText(input.jersey_name),
+    jersey_number: sanitizeText(input.jersey_number),
+    jersey_size: input.jersey_size,
+    jersey_size_other:
+      input.jersey_size === 'other' ? sanitizeText(input.jersey_size_other) || null : null,
+    track_pant_size: input.track_pant_size,
+    bpl_experience: sanitizeText(input.bpl_experience) || 'नाही',
+    availability: input.availability,
+    photo_data: input.photo_data || null,
     declaration_accepted: Boolean(input.declaration_accepted),
-    year: env.registrationYear,
   });
 
-  logger.info('Registration created', {
+  logger.info('Player registration created', {
     registrationNo: registration.registration_no,
-    teamId: team.id,
+    role: registration.player_role,
   });
 
   const teams = await getActiveTeams();
@@ -144,7 +148,6 @@ export async function resolveDocumentFileByRegNo(
     };
   }
 
-  // Generate on-demand (handles ephemeral Render filesystem or newly created mock entries)
   const [teams, settings] = await Promise.all([getActiveTeams(), getSettings()]);
   const generated = await generateRegistrationDocuments({
     registration: reg,

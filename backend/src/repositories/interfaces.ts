@@ -1,39 +1,59 @@
-import { AdminUser, BplSettings, Registration, RegistrationStatus, Team } from '../models/types';
+import {
+  AdminUser,
+  BplSettings,
+  PlayerAvailability,
+  PlayerRole,
+  Registration,
+  RegistrationStatus,
+  Team,
+} from '../models/types';
 
 export interface RegistrationFilterParams {
   page: number;
   limit: number;
   search?: string;
+  playerRole?: string;
+  availability?: string;
   teamId?: number;
-  gender?: string;
   status?: string;
   dateFrom?: string;
   dateTo?: string;
 }
 
 export interface CreateRegistrationRepoInput {
-  owner_name: string;
+  player_name: string;
   mobile: string;
-  gender: 'male' | 'female';
-  team_id: number;
-  team_name: string;
-  co_owner_name: string | null;
-  feedback: string | null;
+  alternate_mobile: string | null;
+  player_role: PlayerRole;
+  jersey_name: string;
+  jersey_number: string;
+  jersey_size: string;
+  jersey_size_other: string | null;
+  track_pant_size: string;
+  bpl_experience: string;
+  availability: PlayerAvailability;
+  photo_data: string | null;
   declaration_accepted: boolean;
-  year: number;
 }
 
 export interface UpdateRegistrationRepoInput {
-  owner_name: string;
+  player_name: string;
   mobile: string;
-  gender: 'male' | 'female';
-  team_id: number;
-  team_name: string;
-  co_owner_name: string | null;
-  feedback: string | null;
+  alternate_mobile: string | null;
+  player_role: PlayerRole;
+  jersey_name: string;
+  jersey_number: string;
+  jersey_size: string;
+  jersey_size_other: string | null;
+  track_pant_size: string;
+  bpl_experience: string;
+  availability: PlayerAvailability;
   status: RegistrationStatus;
-  final_bid_amount: number | null;
-  payment_received: boolean;
+  assigned_team_id: number | null;
+  assigned_team_name: string | null;
+  fee_paid: boolean;
+  deposit_paid: boolean;
+  kit_issued: boolean;
   office_notes: string | null;
 }
 
@@ -41,14 +61,33 @@ export interface DashboardSummaryResult {
   stats: {
     total: number;
     today: number;
-    male: number;
-    female: number;
+    batsman: number;
+    bowler: number;
+    allRounder: number;
+    wicketKeeper: number;
     pending: number;
     approved: number;
     rejected: number;
-    teamsFilled: number;
-    totalTeams: number;
+    feePaidCount: number;
+    depositPaidCount: number;
+    kitIssuedCount: number;
   };
+  roleStats: Array<{
+    role: PlayerRole;
+    labelMarathi: string;
+    labelEnglish: string;
+    count: number;
+    color: string;
+  }>;
+  availabilityStats: Array<{
+    availability: PlayerAvailability;
+    labelMarathi: string;
+    count: number;
+  }>;
+  jerseySizeStats: Array<{
+    size: string;
+    count: number;
+  }>;
   teamStats: Array<{
     id: number;
     code: string;

@@ -1,9 +1,9 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import { getPool } from '../config/database';
 import { BplSettings } from '../models/types';
+import { DEFAULT_SETTINGS } from '../services/settingsService';
 import { sanitizeText } from '../utils/sanitize';
 import { SettingsRepository } from './interfaces';
-import { DEFAULT_SETTINGS } from '../services/settingsService';
 
 export class MySQLSettingsRepository implements SettingsRepository {
   async get(): Promise<BplSettings> {
@@ -30,13 +30,20 @@ export class MySQLSettingsRepository implements SettingsRepository {
       season_title: map.get('season_title') || DEFAULT_SETTINGS.season_title,
       form_subtitle: map.get('form_subtitle') || DEFAULT_SETTINGS.form_subtitle,
       event_info: map.get('event_info') || DEFAULT_SETTINGS.event_info,
+      registration_window:
+        map.get('registration_window') || DEFAULT_SETTINGS.registration_window,
+      fee_summary: map.get('fee_summary') || DEFAULT_SETTINGS.fee_summary,
+      kit_banner: map.get('kit_banner') || DEFAULT_SETTINGS.kit_banner,
       prevent_duplicate_mobile:
         map.has('prevent_duplicate_mobile')
           ? map.get('prevent_duplicate_mobile') === 'true'
           : DEFAULT_SETTINGS.prevent_duplicate_mobile,
       declaration_text: map.get('declaration_text') || DEFAULT_SETTINGS.declaration_text,
       rules_items: parseJson<string[]>('rules_items', DEFAULT_SETTINGS.rules_items),
-      prize_items: parseJson('prize_items', DEFAULT_SETTINGS.prize_items),
+      instructions_items: parseJson<string[]>(
+        'instructions_items',
+        DEFAULT_SETTINGS.instructions_items
+      ),
     };
   }
 
@@ -45,24 +52,26 @@ export class MySQLSettingsRepository implements SettingsRepository {
       season_title: sanitizeText(input.season_title),
       form_subtitle: sanitizeText(input.form_subtitle),
       event_info: sanitizeText(input.event_info),
+      registration_window: sanitizeText(input.registration_window),
+      fee_summary: sanitizeText(input.fee_summary),
+      kit_banner: sanitizeText(input.kit_banner),
       prevent_duplicate_mobile: Boolean(input.prevent_duplicate_mobile),
       declaration_text: sanitizeText(input.declaration_text),
       rules_items: input.rules_items.map((r) => sanitizeText(r)).filter(Boolean),
-      prize_items: input.prize_items.map((p) => ({
-        rank: sanitizeText(p.rank),
-        prize: sanitizeText(p.prize),
-        description: sanitizeText(p.description),
-      })),
+      instructions_items: input.instructions_items.map((i) => sanitizeText(i)).filter(Boolean),
     };
 
     const entries: Array<[string, string]> = [
       ['season_title', sanitized.season_title],
       ['form_subtitle', sanitized.form_subtitle],
       ['event_info', sanitized.event_info],
+      ['registration_window', sanitized.registration_window],
+      ['fee_summary', sanitized.fee_summary],
+      ['kit_banner', sanitized.kit_banner],
       ['prevent_duplicate_mobile', String(sanitized.prevent_duplicate_mobile)],
       ['declaration_text', sanitized.declaration_text],
       ['rules_items', JSON.stringify(sanitized.rules_items)],
-      ['prize_items', JSON.stringify(sanitized.prize_items)],
+      ['instructions_items', JSON.stringify(sanitized.instructions_items)],
     ];
 
     for (const [key, value] of entries) {

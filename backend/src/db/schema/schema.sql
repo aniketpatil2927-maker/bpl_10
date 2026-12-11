@@ -1,5 +1,4 @@
--- BPL Season 10 (बेलवाडी प्रीमियर लीग) — Canonical Railway MySQL Schema
--- Safe to run inside an existing Railway or Local MySQL database (no CREATE DATABASE / USE)
+-- BPL Season 10 (बेलवाडी प्रीमियर लीग) — Canonical Railway MySQL Schema (Player Registration)
 
 CREATE TABLE IF NOT EXISTS teams (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -44,18 +43,26 @@ CREATE TABLE IF NOT EXISTS registration_sequences (
 CREATE TABLE IF NOT EXISTS registrations (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   registration_no VARCHAR(32) NOT NULL,
-  owner_name VARCHAR(160) NOT NULL,
+  player_name VARCHAR(160) NOT NULL,
   mobile VARCHAR(20) NOT NULL,
   whatsapp_number VARCHAR(20) NULL DEFAULT NULL,
-  gender ENUM('male', 'female') NOT NULL DEFAULT 'male',
-  team_id INT UNSIGNED NOT NULL,
-  team_name VARCHAR(120) NOT NULL,
-  co_owner_name VARCHAR(160) NULL DEFAULT NULL,
-  feedback TEXT NULL,
+  alternate_mobile VARCHAR(20) NULL DEFAULT NULL,
+  player_role ENUM('batsman', 'bowler', 'all_rounder', 'wk') NOT NULL DEFAULT 'batsman',
+  jersey_name VARCHAR(60) NOT NULL,
+  jersey_number VARCHAR(10) NOT NULL,
+  jersey_size VARCHAR(20) NOT NULL,
+  jersey_size_other VARCHAR(30) NULL DEFAULT NULL,
+  track_pant_size VARCHAR(20) NOT NULL,
+  bpl_experience VARCHAR(160) NOT NULL DEFAULT 'नाही',
+  availability ENUM('feb_28', 'mar_1', 'both') NOT NULL DEFAULT 'both',
+  photo_data MEDIUMTEXT NULL,
   declaration_accepted TINYINT(1) NOT NULL DEFAULT 0,
   status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
-  final_bid_amount DECIMAL(12, 2) NULL DEFAULT NULL,
-  payment_received TINYINT(1) NOT NULL DEFAULT 0,
+  assigned_team_id INT UNSIGNED NULL DEFAULT NULL,
+  assigned_team_name VARCHAR(120) NULL DEFAULT NULL,
+  fee_paid TINYINT(1) NOT NULL DEFAULT 0,
+  deposit_paid TINYINT(1) NOT NULL DEFAULT 0,
+  kit_issued TINYINT(1) NOT NULL DEFAULT 0,
   office_notes VARCHAR(500) NULL DEFAULT NULL,
   submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   pdf_path VARCHAR(500) NULL DEFAULT NULL,
@@ -65,15 +72,16 @@ CREATE TABLE IF NOT EXISTS registrations (
   PRIMARY KEY (id),
   UNIQUE KEY uq_registrations_no (registration_no),
   INDEX idx_registrations_mobile (mobile),
-  INDEX idx_registrations_team_id (team_id),
-  INDEX idx_registrations_gender (gender),
+  INDEX idx_registrations_role (player_role),
+  INDEX idx_registrations_availability (availability),
+  INDEX idx_registrations_assigned_team (assigned_team_id),
   INDEX idx_registrations_status (status),
   INDEX idx_registrations_submitted_at (submitted_at),
   INDEX idx_registrations_created_at (created_at),
-  CONSTRAINT fk_registrations_team
-    FOREIGN KEY (team_id) REFERENCES teams(id)
+  CONSTRAINT fk_registrations_assigned_team
+    FOREIGN KEY (assigned_team_id) REFERENCES teams(id)
     ON UPDATE CASCADE
-    ON DELETE RESTRICT
+    ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS app_settings (

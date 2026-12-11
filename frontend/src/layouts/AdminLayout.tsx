@@ -227,9 +227,9 @@ export const AdminLayout: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] sm:text-xs text-amber-200/95 font-devanagari truncate mt-0.5">
-                  संघ मालकी नोंदणी व्यवस्थापन प्रणाली
+                  खेळाडू नोंदणी व्यवस्थापन प्रणाली
                   <span className="hidden md:inline text-slate-300 ml-2 font-sans">
-                    • Team Ownership Registration Management System
+                    • Player Registration Management System
                   </span>
                 </p>
               </div>

@@ -7,6 +7,8 @@ import {
   BplPublicSettings,
   DashboardData,
   PaginatedRegistrations,
+  PlayerAvailability,
+  PlayerRole,
   PublicRegistration,
   Team,
 } from '../types';
@@ -91,12 +93,18 @@ export async function fetchPublicSettings(): Promise<BplPublicSettings> {
 }
 
 export async function submitRegistration(payload: {
-  owner_name: string;
+  player_name: string;
   mobile: string;
-  gender: 'male' | 'female';
-  team_id: number;
-  co_owner_name?: string;
-  feedback?: string;
+  alternate_mobile?: string;
+  player_role: PlayerRole;
+  jersey_name: string;
+  jersey_number: string;
+  jersey_size: string;
+  jersey_size_other?: string;
+  track_pant_size: string;
+  bpl_experience: string;
+  availability: PlayerAvailability;
+  photo_data?: string | null;
   declaration_accepted: boolean;
 }) {
   const res = await apiClient.post<{
@@ -165,8 +173,9 @@ export async function getRegistrations(params: {
   page?: number;
   limit?: number;
   search?: string;
+  playerRole?: string;
+  availability?: string;
   teamId?: string;
-  gender?: string;
   status?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -190,15 +199,22 @@ export const fetchAdminRegistrationById = getRegistration;
 export async function updateAdminRegistration(
   id: number,
   payload: {
-    owner_name: string;
+    player_name: string;
     mobile: string;
-    gender: 'male' | 'female';
-    team_id: number;
-    co_owner_name: string | null;
-    feedback: string | null;
+    alternate_mobile: string | null;
+    player_role: PlayerRole;
+    jersey_name: string;
+    jersey_number: string;
+    jersey_size: string;
+    jersey_size_other: string | null;
+    track_pant_size: string;
+    bpl_experience: string;
+    availability: PlayerAvailability;
     status: 'pending' | 'approved' | 'rejected';
-    final_bid_amount: number | null;
-    payment_received: boolean;
+    assigned_team_id: number | null;
+    fee_paid: boolean;
+    deposit_paid: boolean;
+    kit_issued: boolean;
     office_notes: string | null;
   }
 ): Promise<AdminRegistration> {
@@ -268,8 +284,8 @@ export async function downloadAdminExport(
   link.setAttribute(
     'download',
     kind === 'excel'
-      ? 'BPL_Season_10_Registrations_2027.xlsx'
-      : 'BPL_Season_10_Report_2027.pdf'
+      ? 'BPL_Season_10_Player_Registrations_2027.xlsx'
+      : 'BPL_Season_10_Players_Report_2027.pdf'
   );
   document.body.appendChild(link);
   link.click();

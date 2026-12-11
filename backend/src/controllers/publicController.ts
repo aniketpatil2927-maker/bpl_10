@@ -34,9 +34,12 @@ export async function getPublicConfigHandler(
         season_title: settings.season_title,
         form_subtitle: settings.form_subtitle,
         event_info: settings.event_info,
+        registration_window: settings.registration_window,
+        fee_summary: settings.fee_summary,
+        kit_banner: settings.kit_banner,
         declaration_text: settings.declaration_text,
         rules_items: settings.rules_items,
-        prize_items: settings.prize_items,
+        instructions_items: settings.instructions_items,
       },
     });
   } catch (err) {
@@ -53,7 +56,7 @@ export async function createRegistrationHandler(
     const result = await createPublicRegistration(req.body);
     res.status(201).json({
       success: true,
-      message: 'नोंदणी यशस्वीरित्या पूर्ण झाली आहे!',
+      message: 'खेळाडू नोंदणी यशस्वीरित्या पूर्ण झाली आहे!',
       data: result,
     });
   } catch (err) {

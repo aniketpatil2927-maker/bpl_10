@@ -1,7 +1,7 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
-import { Registration, Team } from '../models/types';
+import { PlayerAvailability, PlayerRole, Registration, RegistrationStatus, Team } from '../models/types';
 import {
   getAdminRepository,
   getRegistrationRepository,
@@ -89,15 +89,22 @@ export async function getRegistrationById(id: number): Promise<Registration> {
 export async function updateRegistrationById(
   id: number,
   input: {
-    owner_name: string;
+    player_name: string;
     mobile: string;
-    gender: 'male' | 'female';
-    team_id: number;
-    co_owner_name?: string | null;
-    feedback?: string | null;
-    status: 'pending' | 'approved' | 'rejected';
-    final_bid_amount?: number | null;
-    payment_received?: boolean;
+    alternate_mobile?: string | null;
+    player_role: PlayerRole;
+    jersey_name: string;
+    jersey_number: string;
+    jersey_size: string;
+    jersey_size_other?: string | null;
+    track_pant_size: string;
+    bpl_experience: string;
+    availability: PlayerAvailability;
+    status: RegistrationStatus;
+    assigned_team_id?: number | null;
+    fee_paid?: boolean;
+    deposit_paid?: boolean;
+    kit_issued?: boolean;
     office_notes?: string | null;
   }
 ): Promise<Registration> {
@@ -111,29 +118,48 @@ export async function updateRegistrationById(
     const dup = await regRepo.findByMobileExcludingId(normalizedMobile, id);
     if (dup) {
       throw new AppError(
-        `Mobile number ${normalizedMobile} is already used by another registration.`,
+        `Mobile number ${normalizedMobile} is already used by another player.`,
         409,
         'DUPLICATE_MOBILE'
       );
     }
   }
 
-  const team = await teamRepo.findById(input.team_id);
-  if (!team) {
-    throw new AppError('Selected team not found.', 400, 'INVALID_TEAM');
+  let assignedTeamId: number | null = null;
+  let assignedTeamName: string | null = null;
+  if (input.assigned_team_id) {
+    const team = await teamRepo.findById(input.assigned_team_id);
+    if (!team) {
+      throw new AppError('Assigned team not found.', 400, 'INVALID_TEAM');
+    }
+    assignedTeamId = team.id;
+    assignedTeamName = team.name_marathi;
   }
 
+  const normalizedAlt =
+    input.alternate_mobile && input.alternate_mobile.trim()
+      ? normalizeIndianMobile(input.alternate_mobile)
+      : null;
+
   const updated = await regRepo.updateById(id, {
-    owner_name: sanitizeText(input.owner_name),
+    player_name: sanitizeText(input.player_name),
     mobile: normalizedMobile,
-    gender: input.gender,
-    team_id: input.team_id,
-    team_name: team.name_marathi,
-    co_owner_name: sanitizeText(input.co_owner_name) || null,
-    feedback: sanitizeText(input.feedback) || null,
+    alternate_mobile: normalizedAlt,
+    player_role: input.player_role,
+    jersey_name: sanitizeText(input.jersey_name),
+    jersey_number: sanitizeText(input.jersey_number),
+    jersey_size: input.jersey_size,
+    jersey_size_other:
+      input.jersey_size === 'other' ? sanitizeText(input.jersey_size_other) || null : null,
+    track_pant_size: input.track_pant_size,
+    bpl_experience: sanitizeText(input.bpl_experience) || 'नाही',
+    availability: input.availability,
     status: input.status,
-    final_bid_amount: input.final_bid_amount ?? null,
-    payment_received: Boolean(input.payment_received),
+    assigned_team_id: assignedTeamId,
+    assigned_team_name: assignedTeamName,
+    fee_paid: Boolean(input.fee_paid),
+    deposit_paid: Boolean(input.deposit_paid),
+    kit_issued: Boolean(input.kit_issued),
     office_notes: sanitizeText(input.office_notes) || null,
   });
 

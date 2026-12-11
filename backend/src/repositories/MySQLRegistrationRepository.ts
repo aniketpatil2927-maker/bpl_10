@@ -15,21 +15,29 @@ export function mapMySqlRegistrationRow(row: RowDataPacket): Registration {
   return {
     id: Number(row.id),
     registration_no: String(row.registration_no),
-    owner_name: String(row.owner_name),
+    player_name: String(row.player_name || ''),
     mobile: String(row.mobile),
     whatsapp_number: row.whatsapp_number ? String(row.whatsapp_number) : String(row.mobile),
-    gender: row.gender,
-    team_id: Number(row.team_id),
-    team_name: String(row.team_name),
-    co_owner_name: row.co_owner_name ? String(row.co_owner_name) : null,
-    feedback: row.feedback ? String(row.feedback) : null,
+    alternate_mobile: row.alternate_mobile ? String(row.alternate_mobile) : null,
+    player_role: row.player_role || 'batsman',
+    jersey_name: String(row.jersey_name || ''),
+    jersey_number: String(row.jersey_number || ''),
+    jersey_size: String(row.jersey_size || '38'),
+    jersey_size_other: row.jersey_size_other ? String(row.jersey_size_other) : null,
+    track_pant_size: String(row.track_pant_size || '32'),
+    bpl_experience: String(row.bpl_experience || 'नाही'),
+    availability: row.availability || 'both',
+    photo_data: row.photo_data ? String(row.photo_data) : null,
     declaration_accepted: Boolean(row.declaration_accepted),
     status: row.status,
-    final_bid_amount:
-      row.final_bid_amount !== null && row.final_bid_amount !== undefined
-        ? Number(row.final_bid_amount)
+    assigned_team_id:
+      row.assigned_team_id !== null && row.assigned_team_id !== undefined
+        ? Number(row.assigned_team_id)
         : null,
-    payment_received: Boolean(row.payment_received),
+    assigned_team_name: row.assigned_team_name ? String(row.assigned_team_name) : null,
+    fee_paid: Boolean(row.fee_paid),
+    deposit_paid: Boolean(row.deposit_paid),
+    kit_issued: Boolean(row.kit_issued),
     office_notes: row.office_notes ? String(row.office_notes) : null,
     submitted_at: new Date(row.submitted_at),
     pdf_path: row.pdf_path ? String(row.pdf_path) : null,
@@ -46,19 +54,24 @@ function buildWhereClause(filters: Partial<RegistrationFilterParams>) {
   if (filters.search && filters.search.trim()) {
     const term = `%${filters.search.trim()}%`;
     conditions.push(
-      `(registration_no LIKE ? OR owner_name LIKE ? OR mobile LIKE ? OR co_owner_name LIKE ? OR team_name LIKE ?)`
+      `(registration_no LIKE ? OR player_name LIKE ? OR mobile LIKE ? OR alternate_mobile LIKE ? OR jersey_name LIKE ? OR jersey_number LIKE ?)`
     );
-    params.push(term, term, term, term, term);
+    params.push(term, term, term, term, term, term);
+  }
+
+  if (filters.playerRole && ['batsman', 'bowler', 'all_rounder', 'wk'].includes(filters.playerRole)) {
+    conditions.push(`player_role = ?`);
+    params.push(filters.playerRole);
+  }
+
+  if (filters.availability && ['feb_28', 'mar_1', 'both'].includes(filters.availability)) {
+    conditions.push(`availability = ?`);
+    params.push(filters.availability);
   }
 
   if (filters.teamId) {
-    conditions.push(`team_id = ?`);
+    conditions.push(`assigned_team_id = ?`);
     params.push(filters.teamId);
-  }
-
-  if (filters.gender && ['male', 'female'].includes(filters.gender)) {
-    conditions.push(`gender = ?`);
-    params.push(filters.gender);
   }
 
   if (filters.status && ['pending', 'approved', 'rejected'].includes(filters.status)) {
@@ -110,19 +123,26 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
 
       const [res] = await conn.query<ResultSetHeader>(
         `INSERT INTO registrations (
-          registration_no, owner_name, mobile, whatsapp_number, gender, team_id, team_name,
-          co_owner_name, feedback, declaration_accepted, status, submitted_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NOW())`,
+          registration_no, player_name, mobile, whatsapp_number, alternate_mobile,
+          player_role, jersey_name, jersey_number, jersey_size, jersey_size_other,
+          track_pant_size, bpl_experience, availability, photo_data,
+          declaration_accepted, status, submitted_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NOW())`,
         [
           registrationNo,
-          input.owner_name,
+          input.player_name,
           input.mobile,
           input.mobile,
-          input.gender,
-          input.team_id,
-          input.team_name,
-          input.co_owner_name,
-          input.feedback,
+          input.alternate_mobile,
+          input.player_role,
+          input.jersey_name,
+          input.jersey_number,
+          input.jersey_size,
+          input.jersey_size_other,
+          input.track_pant_size,
+          input.bpl_experience,
+          input.availability,
+          input.photo_data,
           input.declaration_accepted ? 1 : 0,
         ]
       );
@@ -165,22 +185,31 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
   ): Promise<Registration> {
     await getPool().query(
       `UPDATE registrations SET
-        owner_name = ?, mobile = ?, whatsapp_number = ?, gender = ?, team_id = ?, team_name = ?,
-        co_owner_name = ?, feedback = ?, status = ?, final_bid_amount = ?,
-        payment_received = ?, office_notes = ?
+        player_name = ?, mobile = ?, whatsapp_number = ?, alternate_mobile = ?,
+        player_role = ?, jersey_name = ?, jersey_number = ?, jersey_size = ?,
+        jersey_size_other = ?, track_pant_size = ?, bpl_experience = ?, availability = ?,
+        status = ?, assigned_team_id = ?, assigned_team_name = ?,
+        fee_paid = ?, deposit_paid = ?, kit_issued = ?, office_notes = ?
        WHERE id = ?`,
       [
-        input.owner_name,
+        input.player_name,
         input.mobile,
         input.mobile,
-        input.gender,
-        input.team_id,
-        input.team_name,
-        input.co_owner_name,
-        input.feedback,
+        input.alternate_mobile,
+        input.player_role,
+        input.jersey_name,
+        input.jersey_number,
+        input.jersey_size,
+        input.jersey_size_other,
+        input.track_pant_size,
+        input.bpl_experience,
+        input.availability,
         input.status,
-        input.final_bid_amount,
-        input.payment_received ? 1 : 0,
+        input.assigned_team_id,
+        input.assigned_team_name,
+        input.fee_paid ? 1 : 0,
+        input.deposit_paid ? 1 : 0,
+        input.kit_issued ? 1 : 0,
         input.office_notes,
         id,
       ]
@@ -253,13 +282,35 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
       SELECT
         COUNT(*) AS total,
         SUM(CASE WHEN DATE(submitted_at) = CURDATE() THEN 1 ELSE 0 END) AS today,
-        SUM(CASE WHEN gender = 'male' THEN 1 ELSE 0 END) AS male,
-        SUM(CASE WHEN gender = 'female' THEN 1 ELSE 0 END) AS female,
+        SUM(CASE WHEN player_role = 'batsman' THEN 1 ELSE 0 END) AS batsman,
+        SUM(CASE WHEN player_role = 'bowler' THEN 1 ELSE 0 END) AS bowler,
+        SUM(CASE WHEN player_role = 'all_rounder' THEN 1 ELSE 0 END) AS all_rounder,
+        SUM(CASE WHEN player_role = 'wk' THEN 1 ELSE 0 END) AS wk,
         SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
         SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved,
         SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected,
-        COUNT(DISTINCT CASE WHEN status != 'rejected' THEN team_id END) AS teams_filled
+        SUM(CASE WHEN fee_paid = 1 THEN 1 ELSE 0 END) AS fee_paid_count,
+        SUM(CASE WHEN deposit_paid = 1 THEN 1 ELSE 0 END) AS deposit_paid_count,
+        SUM(CASE WHEN kit_issued = 1 THEN 1 ELSE 0 END) AS kit_issued_count
       FROM registrations
+    `);
+
+    const [availRows] = await pool.query<RowDataPacket[]>(`
+      SELECT availability, COUNT(*) AS cnt
+      FROM registrations
+      GROUP BY availability
+    `);
+
+    const [jerseyRows] = await pool.query<RowDataPacket[]>(`
+      SELECT
+        CASE WHEN jersey_size = 'other' AND jersey_size_other IS NOT NULL AND jersey_size_other != ''
+          THEN CONCAT('Other (', jersey_size_other, ')')
+          ELSE jersey_size
+        END AS sz,
+        COUNT(*) AS cnt
+      FROM registrations
+      GROUP BY sz
+      ORDER BY sz ASC
     `);
 
     const [teamRows] = await pool.query<RowDataPacket[]>(`
@@ -268,7 +319,7 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
         COUNT(r.id) AS registration_count,
         SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END) AS approved_count
       FROM teams t
-      LEFT JOIN registrations r ON r.team_id = t.id AND r.status != 'rejected'
+      LEFT JOIN registrations r ON r.assigned_team_id = t.id AND r.status != 'rejected'
       GROUP BY t.id
       ORDER BY t.display_order ASC, t.id ASC
     `);
@@ -286,18 +337,82 @@ export class MySQLRegistrationRepository implements RegistrationRepository {
     `);
 
     const summary = summaryRows[0] || {};
+    const batsman = Number(summary.batsman || 0);
+    const bowler = Number(summary.bowler || 0);
+    const allRounder = Number(summary.all_rounder || 0);
+    const wicketKeeper = Number(summary.wk || 0);
+
+    const availMap = new Map<string, number>();
+    for (const row of availRows) {
+      availMap.set(String(row.availability), Number(row.cnt || 0));
+    }
+
     return {
       stats: {
         total: Number(summary.total || 0),
         today: Number(summary.today || 0),
-        male: Number(summary.male || 0),
-        female: Number(summary.female || 0),
+        batsman,
+        bowler,
+        allRounder,
+        wicketKeeper,
         pending: Number(summary.pending || 0),
         approved: Number(summary.approved || 0),
         rejected: Number(summary.rejected || 0),
-        teamsFilled: Number(summary.teams_filled || 0),
-        totalTeams: teamRows.filter((t) => t.status === 'active').length,
+        feePaidCount: Number(summary.fee_paid_count || 0),
+        depositPaidCount: Number(summary.deposit_paid_count || 0),
+        kitIssuedCount: Number(summary.kit_issued_count || 0),
       },
+      roleStats: [
+        {
+          role: 'batsman',
+          labelMarathi: 'फलंदाज',
+          labelEnglish: 'Batsman',
+          count: batsman,
+          color: '#2563EB',
+        },
+        {
+          role: 'bowler',
+          labelMarathi: 'गोलंदाज',
+          labelEnglish: 'Bowler',
+          count: bowler,
+          color: '#F97316',
+        },
+        {
+          role: 'all_rounder',
+          labelMarathi: 'अष्टपैलू',
+          labelEnglish: 'All-Rounder',
+          count: allRounder,
+          color: '#10B981',
+        },
+        {
+          role: 'wk',
+          labelMarathi: 'यष्टीरक्षक',
+          labelEnglish: 'WK',
+          count: wicketKeeper,
+          color: '#8B5CF6',
+        },
+      ],
+      availabilityStats: [
+        {
+          availability: 'feb_28',
+          labelMarathi: '२८ फेब्रुवारी २०२७',
+          count: availMap.get('feb_28') ?? 0,
+        },
+        {
+          availability: 'mar_1',
+          labelMarathi: '१ मार्च २०२७',
+          count: availMap.get('mar_1') ?? 0,
+        },
+        {
+          availability: 'both',
+          labelMarathi: 'दोन्ही दिवस उपलब्ध',
+          count: availMap.get('both') ?? 0,
+        },
+      ],
+      jerseySizeStats: jerseyRows.map((j) => ({
+        size: String(j.sz),
+        count: Number(j.cnt || 0),
+      })),
       teamStats: teamRows.map((t) => ({
         id: Number(t.id),
         code: String(t.code),

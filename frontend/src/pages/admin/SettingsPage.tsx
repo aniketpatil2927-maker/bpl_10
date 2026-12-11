@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+  import React, { useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import {
   changeAdminPasswordApi,
@@ -14,7 +14,6 @@ export const SettingsPage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Password change
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [pwdSaving, setPwdSaving] = useState(false);
@@ -36,7 +35,7 @@ export const SettingsPage: React.FC = () => {
     try {
       const updated = await updateAdminSettings(settings);
       setSettings(updated);
-      setMessage('BPL Season 10 template & business rules saved successfully.');
+      setMessage('BPL Season 10 player form settings saved successfully.');
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setError(axiosErr?.response?.data?.message || 'Failed to update settings.');
@@ -74,9 +73,9 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold text-navy-900">System & Document Settings</h1>
+        <h1 className="text-2xl font-extrabold text-navy-900">System &amp; Form Settings</h1>
         <p className="text-sm text-slate-500">
-          Configure official BPL Season 10 document text, rules, prize table, and security rules
+          Configure official BPL Season 10 Player Registration PDF text, rules, and instructions
         </p>
       </div>
 
@@ -116,24 +115,56 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">
-            Event / Season Info Line
-          </label>
-          <input
-            type="text"
-            value={settings.event_info}
-            onChange={(e) => setSettings({ ...settings, event_info: e.target.value })}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Event Dates</label>
+            <input
+              type="text"
+              value={settings.event_info}
+              onChange={(e) => setSettings({ ...settings, event_info: e.target.value })}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Registration Window
+            </label>
+            <input
+              type="text"
+              value={settings.registration_window}
+              onChange={(e) => setSettings({ ...settings, registration_window: e.target.value })}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Fee Summary</label>
+            <input
+              type="text"
+              value={settings.fee_summary}
+              onChange={(e) => setSettings({ ...settings, fee_summary: e.target.value })}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Declaration Text</label>
+            <input
+              type="text"
+              value={settings.declaration_text}
+              onChange={(e) => setSettings({ ...settings, declaration_text: e.target.value })}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Declaration Text</label>
-          <textarea
-            rows={2}
-            value={settings.declaration_text}
-            onChange={(e) => setSettings({ ...settings, declaration_text: e.target.value })}
+          <label className="block text-xs font-bold text-slate-700 mb-1">Kit Banner Text</label>
+          <input
+            type="text"
+            value={settings.kit_banner}
+            onChange={(e) => setSettings({ ...settings, kit_banner: e.target.value })}
             className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
           />
         </div>
@@ -152,7 +183,7 @@ export const SettingsPage: React.FC = () => {
               Prevent Duplicate Mobile Registrations
             </p>
             <p className="text-xs text-slate-500">
-              Block multiple submissions from the same 10-digit mobile number
+              Block multiple player registrations from the same 10-digit mobile number
             </p>
           </div>
         </label>
@@ -161,7 +192,7 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-700 uppercase">
-              २. संघ मालकीचे नियम आणि रचना (Rules & Structure)
+              २. नियम आणि अटी (Rules &amp; Regulations)
             </label>
             <button
               type="button"
@@ -203,73 +234,47 @@ export const SettingsPage: React.FC = () => {
           ))}
         </div>
 
-        {/* Prize Distribution Editor */}
+        {/* Instructions Editor */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-700 uppercase">
-              ३. बक्षीस वितरण व रचना (Prize Distribution)
+              ३. खेळाडूंसाठी महत्त्वाच्या सूचना (Player Instructions)
             </label>
             <button
               type="button"
               onClick={() =>
                 setSettings({
                   ...settings,
-                  prize_items: [
-                    ...settings.prize_items,
-                    { rank: '', prize: '', description: '' },
-                  ],
+                  instructions_items: [...settings.instructions_items, ''],
                 })
               }
               className="inline-flex items-center gap-1 text-xs font-bold text-navy-800 hover:underline"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Prize Row
+              <Plus className="w-3.5 h-3.5" /> Add Instruction
             </button>
           </div>
-          {settings.prize_items.map((item, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          {settings.instructions_items.map((inst, idx) => (
+            <div key={idx} className="flex gap-2">
               <input
                 type="text"
-                placeholder="Rank"
-                value={item.rank}
+                value={inst}
                 onChange={(e) => {
-                  const next = [...settings.prize_items];
-                  next[idx] = { ...next[idx], rank: e.target.value };
-                  setSettings({ ...settings, prize_items: next });
+                  const next = [...settings.instructions_items];
+                  next[idx] = e.target.value;
+                  setSettings({ ...settings, instructions_items: next });
                 }}
-                className="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"
               />
-              <input
-                type="text"
-                placeholder="Prize"
-                value={item.prize}
-                onChange={(e) => {
-                  const next = [...settings.prize_items];
-                  next[idx] = { ...next[idx], prize: e.target.value };
-                  setSettings({ ...settings, prize_items: next });
-                }}
-                className="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Description"
-                value={item.description}
-                onChange={(e) => {
-                  const next = [...settings.prize_items];
-                  next[idx] = { ...next[idx], description: e.target.value };
-                  setSettings({ ...settings, prize_items: next });
-                }}
-                className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 text-sm"
-              />
-              {settings.prize_items.length > 1 && (
+              {settings.instructions_items.length > 1 && (
                 <button
                   type="button"
                   onClick={() =>
                     setSettings({
                       ...settings,
-                      prize_items: settings.prize_items.filter((_, i) => i !== idx),
+                      instructions_items: settings.instructions_items.filter((_, i) => i !== idx),
                     })
                   }
-                  className="sm:col-span-1 p-2 text-rose-600 hover:bg-rose-50 rounded-xl justify-self-end"
+                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -283,7 +288,11 @@ export const SettingsPage: React.FC = () => {
           disabled={saving}
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-navy-800 text-white font-bold text-sm hover:bg-navy-700"
         >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 text-gold-400" />}
+          {saving ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4 text-gold-400" />
+          )}
           Save Settings
         </button>
       </form>

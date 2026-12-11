@@ -3,6 +3,21 @@ import path from 'path';
 import mysql, { RowDataPacket } from 'mysql2/promise';
 import { env } from '../config/env';
 
+async function columnExists(
+  conn: mysql.Connection,
+  dbName: string,
+  table: string,
+  column: string
+): Promise<boolean> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS cnt
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    [dbName, table, column]
+  );
+  return Number(rows[0]?.cnt || 0) > 0;
+}
+
 async function ensureColumn(
   conn: mysql.Connection,
   dbName: string,
@@ -10,13 +25,7 @@ async function ensureColumn(
   column: string,
   definitionSql: string
 ) {
-  const [rows] = await conn.query<RowDataPacket[]>(
-    `SELECT COUNT(*) AS cnt
-     FROM INFORMATION_SCHEMA.COLUMNS
-     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
-    [dbName, table, column]
-  );
-  if (Number(rows[0]?.cnt || 0) === 0) {
+  if (!(await columnExists(conn, dbName, table, column))) {
     await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definitionSql}`);
     console.log(`[Migrate] Added column ${table}.${column}`);
   }
@@ -116,16 +125,55 @@ async function runMigrations() {
       console.log(`[Migrate] Executed ${file}`);
     }
 
-    // Safe idempotent column & index upgrades for existing databases
+    // Safe idempotent upgrades for existing databases (migrating from owner -> player registration)
     await ensureColumn(conn, dbName, 'teams', 'is_active', 'BOOLEAN NOT NULL DEFAULT TRUE AFTER status');
     await ensureColumn(conn, dbName, 'admin_users', 'is_active', 'BOOLEAN NOT NULL DEFAULT TRUE AFTER status');
+    await ensureColumn(conn, dbName, 'registrations', 'whatsapp_number', 'VARCHAR(20) NULL DEFAULT NULL AFTER mobile');
+
+    // Make legacy owner-registration columns nullable if they exist from Phase 1
+    if (await columnExists(conn, dbName, 'registrations', 'owner_name')) {
+      await conn.query(`ALTER TABLE registrations MODIFY COLUMN owner_name VARCHAR(160) NULL DEFAULT NULL`);
+    }
+    if (await columnExists(conn, dbName, 'registrations', 'team_id')) {
+      await conn.query(`ALTER TABLE registrations MODIFY COLUMN team_id INT UNSIGNED NULL DEFAULT NULL`);
+    }
+    if (await columnExists(conn, dbName, 'registrations', 'team_name')) {
+      await conn.query(`ALTER TABLE registrations MODIFY COLUMN team_name VARCHAR(120) NULL DEFAULT NULL`);
+    }
+
+    // Add Player Registration columns safely
+    await ensureColumn(conn, dbName, 'registrations', 'player_name', "VARCHAR(160) NOT NULL DEFAULT '' AFTER registration_no");
+    await ensureColumn(conn, dbName, 'registrations', 'alternate_mobile', 'VARCHAR(20) NULL DEFAULT NULL AFTER whatsapp_number');
     await ensureColumn(
       conn,
       dbName,
       'registrations',
-      'whatsapp_number',
-      'VARCHAR(20) NULL DEFAULT NULL AFTER mobile'
+      'player_role',
+      "ENUM('batsman', 'bowler', 'all_rounder', 'wk') NOT NULL DEFAULT 'batsman' AFTER alternate_mobile"
     );
+    await ensureColumn(conn, dbName, 'registrations', 'jersey_name', "VARCHAR(60) NOT NULL DEFAULT '' AFTER player_role");
+    await ensureColumn(conn, dbName, 'registrations', 'jersey_number', "VARCHAR(10) NOT NULL DEFAULT '' AFTER jersey_name");
+    await ensureColumn(conn, dbName, 'registrations', 'jersey_size', "VARCHAR(20) NOT NULL DEFAULT '38' AFTER jersey_number");
+    await ensureColumn(conn, dbName, 'registrations', 'jersey_size_other', 'VARCHAR(30) NULL DEFAULT NULL AFTER jersey_size');
+    await ensureColumn(conn, dbName, 'registrations', 'track_pant_size', "VARCHAR(20) NOT NULL DEFAULT '32' AFTER jersey_size_other");
+    await ensureColumn(conn, dbName, 'registrations', 'bpl_experience', "VARCHAR(160) NOT NULL DEFAULT 'नाही' AFTER track_pant_size");
+    await ensureColumn(
+      conn,
+      dbName,
+      'registrations',
+      'availability',
+      "ENUM('feb_28', 'mar_1', 'both') NOT NULL DEFAULT 'both' AFTER bpl_experience"
+    );
+    await ensureColumn(conn, dbName, 'registrations', 'photo_data', 'MEDIUMTEXT NULL AFTER availability');
+    await ensureColumn(conn, dbName, 'registrations', 'assigned_team_id', 'INT UNSIGNED NULL DEFAULT NULL AFTER status');
+    await ensureColumn(conn, dbName, 'registrations', 'assigned_team_name', 'VARCHAR(120) NULL DEFAULT NULL AFTER assigned_team_id');
+    await ensureColumn(conn, dbName, 'registrations', 'fee_paid', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER assigned_team_name');
+    await ensureColumn(conn, dbName, 'registrations', 'deposit_paid', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER fee_paid');
+    await ensureColumn(conn, dbName, 'registrations', 'kit_issued', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER deposit_paid');
+
+    await ensureIndex(conn, dbName, 'registrations', 'idx_registrations_role', 'player_role');
+    await ensureIndex(conn, dbName, 'registrations', 'idx_registrations_availability', 'availability');
+    await ensureIndex(conn, dbName, 'registrations', 'idx_registrations_assigned_team', 'assigned_team_id');
     await ensureIndex(conn, dbName, 'registrations', 'idx_registrations_created_at', 'created_at');
 
     console.log(`[Migrate] All migrations verified on database '${dbName}'.`);

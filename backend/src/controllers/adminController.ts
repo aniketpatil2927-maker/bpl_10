@@ -20,6 +20,18 @@ import {
 } from '../services/registrationService';
 import { getSettings, updateSettings } from '../services/settingsService';
 
+function extractFilters(query: Request['query']) {
+  return {
+    search: typeof query.search === 'string' ? query.search : undefined,
+    playerRole: typeof query.playerRole === 'string' ? query.playerRole : undefined,
+    availability: typeof query.availability === 'string' ? query.availability : undefined,
+    teamId: query.teamId ? Number(query.teamId) : undefined,
+    status: typeof query.status === 'string' ? query.status : undefined,
+    dateFrom: typeof query.dateFrom === 'string' ? query.dateFrom : undefined,
+    dateTo: typeof query.dateTo === 'string' ? query.dateTo : undefined,
+  };
+}
+
 export async function adminLoginHandler(
   req: Request,
   res: Response,
@@ -59,22 +71,10 @@ export async function adminListRegistrationsHandler(
   try {
     const page = Number(req.query.page || 1);
     const limit = Number(req.query.limit || 15);
-    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-    const teamId = req.query.teamId ? Number(req.query.teamId) : undefined;
-    const gender = typeof req.query.gender === 'string' ? req.query.gender : undefined;
-    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-    const dateFrom = typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined;
-    const dateTo = typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined;
-
     const result = await listRegistrations({
       page,
       limit,
-      search,
-      teamId,
-      gender,
-      status,
-      dateFrom,
-      dateTo,
+      ...extractFilters(req.query),
     });
     res.json({ success: true, data: result });
   } catch (err) {
@@ -112,7 +112,7 @@ export async function adminUpdateRegistrationHandler(
     const updated = await updateRegistrationById(id, req.body);
     res.json({
       success: true,
-      message: 'Registration updated successfully.',
+      message: 'Player registration updated successfully.',
       data: updated,
     });
   } catch (err) {
@@ -180,21 +180,7 @@ export async function adminExportExcelHandler(
   next: NextFunction
 ): Promise<void> {
   try {
-    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-    const teamId = req.query.teamId ? Number(req.query.teamId) : undefined;
-    const gender = typeof req.query.gender === 'string' ? req.query.gender : undefined;
-    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-    const dateFrom = typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined;
-    const dateTo = typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined;
-
-    const rows = await listAllRegistrationsForExport({
-      search,
-      teamId,
-      gender,
-      status,
-      dateFrom,
-      dateTo,
-    });
+    const rows = await listAllRegistrationsForExport(extractFilters(req.query));
     const buffer = await buildRegistrationsExcelBuffer(rows);
 
     res.setHeader(
@@ -203,7 +189,7 @@ export async function adminExportExcelHandler(
     );
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="BPL_Season_10_Registrations_2027.xlsx"'
+      'attachment; filename="BPL_Season_10_Player_Registrations_2027.xlsx"'
     );
     res.send(buffer);
   } catch (err) {
@@ -218,33 +204,19 @@ export async function adminExportPdfReportHandler(
 ): Promise<void> {
   try {
     const dashboard = await getDashboardData();
-    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-    const teamId = req.query.teamId ? Number(req.query.teamId) : undefined;
-    const gender = typeof req.query.gender === 'string' ? req.query.gender : undefined;
-    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-    const dateFrom = typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined;
-    const dateTo = typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined;
-
-    const registrations = await listAllRegistrationsForExport({
-      search,
-      teamId,
-      gender,
-      status,
-      dateFrom,
-      dateTo,
-    });
+    const registrations = await listAllRegistrationsForExport(extractFilters(req.query));
 
     const buffer = await generateAdminReportPdfBuffer({
       generatedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
       totals: dashboard.stats,
-      teamStats: dashboard.teamStats,
+      roleStats: dashboard.roleStats,
       registrations,
     });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="BPL_Season_10_Report_2027.pdf"'
+      'attachment; filename="BPL_Season_10_Players_Report_2027.pdf"'
     );
     res.send(buffer);
   } catch (err) {

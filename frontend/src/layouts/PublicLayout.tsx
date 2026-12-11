@@ -9,13 +9,13 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <BplCrestLogo className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-md" />
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-bold tracking-wide mb-1">
-              OFFICIAL TEAM REGISTRATION
+              १० वे भव्य पर्व • 10th ANNIVERSARY EDITION
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              BPL SEASON 10
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white font-devanagari">
+              बेलवाडी प्रीमियर लीग (BPL - Season 10)
             </h1>
             <p className="text-sm sm:text-base font-semibold text-gold-300 font-devanagari">
-              संघ मालकी नोंदणी अर्ज
+              खेळाडू नोंदणी अर्ज (Player Registration Form)
             </p>
           </div>
         </div>

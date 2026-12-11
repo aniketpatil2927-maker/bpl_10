@@ -1,4 +1,5 @@
-export type Gender = 'male' | 'female';
+export type PlayerRole = 'batsman' | 'bowler' | 'all_rounder' | 'wk';
+export type PlayerAvailability = 'feb_28' | 'mar_1' | 'both';
 export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Team {
@@ -14,19 +15,16 @@ export interface Team {
   approved_count?: number;
 }
 
-export interface PrizeItem {
-  rank: string;
-  prize: string;
-  description: string;
-}
-
 export interface BplPublicSettings {
   season_title: string;
   form_subtitle: string;
   event_info: string;
+  registration_window: string;
+  fee_summary: string;
+  kit_banner: string;
   declaration_text: string;
   rules_items: string[];
-  prize_items: PrizeItem[];
+  instructions_items: string[];
 }
 
 export interface BplAdminSettings extends BplPublicSettings {
@@ -35,13 +33,18 @@ export interface BplAdminSettings extends BplPublicSettings {
 
 export interface PublicRegistration {
   registration_no: string;
-  owner_name: string;
+  player_name: string;
   mobile: string;
-  gender: Gender;
-  team_id: number;
-  team_name: string;
-  co_owner_name: string | null;
-  feedback: string | null;
+  alternate_mobile: string | null;
+  player_role: PlayerRole;
+  jersey_name: string;
+  jersey_number: string;
+  jersey_size: string;
+  jersey_size_other: string | null;
+  track_pant_size: string;
+  bpl_experience: string;
+  availability: PlayerAvailability;
+  has_photo: boolean;
   status: RegistrationStatus;
   submitted_at: string;
   has_pdf: boolean;
@@ -50,9 +53,14 @@ export interface PublicRegistration {
 
 export interface AdminRegistration extends PublicRegistration {
   id: number;
+  whatsapp_number: string | null;
+  photo_data: string | null;
   declaration_accepted: boolean;
-  final_bid_amount: number | null;
-  payment_received: boolean;
+  assigned_team_id: number | null;
+  assigned_team_name: string | null;
+  fee_paid: boolean;
+  deposit_paid: boolean;
+  kit_issued: boolean;
   office_notes: string | null;
   pdf_path: string | null;
   image_path: string | null;
@@ -64,14 +72,33 @@ export interface DashboardData {
   stats: {
     total: number;
     today: number;
-    male: number;
-    female: number;
+    batsman: number;
+    bowler: number;
+    allRounder: number;
+    wicketKeeper: number;
     pending: number;
     approved: number;
     rejected: number;
-    teamsFilled: number;
-    totalTeams: number;
+    feePaidCount: number;
+    depositPaidCount: number;
+    kitIssuedCount: number;
   };
+  roleStats: Array<{
+    role: PlayerRole;
+    labelMarathi: string;
+    labelEnglish: string;
+    count: number;
+    color: string;
+  }>;
+  availabilityStats: Array<{
+    availability: PlayerAvailability;
+    labelMarathi: string;
+    count: number;
+  }>;
+  jerseySizeStats: Array<{
+    size: string;
+    count: number;
+  }>;
   teamStats: Array<{
     id: number;
     code: string;

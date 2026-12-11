@@ -15,7 +15,7 @@ import {
   getAdminDocumentUrl,
 } from '../../services/api';
 import { AdminRegistration } from '../../types';
-import { formatDateTime } from '../../utils/formatters';
+import { formatDateTime, formatPlayerRoleShort } from '../../utils/formatters';
 
 export const DocumentsPage: React.FC = () => {
   const { id } = useParams();
@@ -54,7 +54,7 @@ export const DocumentsPage: React.FC = () => {
     const htmlUrl = `${getAdminDocumentUrl(singleReg.id, 'html', false)}&v=${cacheBust}`;
 
     const handlePrint = () => {
-      const win = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+      const win = window.open(htmlUrl, '_blank', 'noopener,noreferrer');
       if (win) win.addEventListener('load', () => win.print());
     };
 
@@ -79,7 +79,7 @@ export const DocumentsPage: React.FC = () => {
                 Document: {singleReg.registration_no}
               </h1>
               <p className="text-xs text-slate-500">
-                {singleReg.owner_name} • {singleReg.team_name}
+                {singleReg.player_name} • {formatPlayerRoleShort(singleReg.player_role)}
               </p>
             </div>
           </div>
@@ -103,6 +103,15 @@ export const DocumentsPage: React.FC = () => {
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" /> PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('html')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${
+                  mode === 'html' ? 'bg-navy-800 text-gold-300' : 'text-slate-600'
+                }`}
+              >
+                HTML
               </button>
             </div>
             <button
@@ -163,16 +172,16 @@ export const DocumentsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-navy-900">Generated Documents</h1>
+        <h1 className="text-2xl font-extrabold text-navy-900">Player Form Documents</h1>
         <p className="text-sm text-slate-500">
-          Official print-ready A4 PDF and PNG registration forms
+          Official print-ready A4 PDF and PNG player registration forms
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.length === 0 ? (
           <div className="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">
-            No documents generated yet.
+            No player documents generated yet.
           </div>
         ) : (
           list.map((reg) => (
@@ -187,8 +196,11 @@ export const DocumentsPage: React.FC = () => {
                     {formatDateTime(reg.submitted_at)}
                   </span>
                 </div>
-                <p className="font-bold text-slate-800 mt-1">{reg.owner_name}</p>
-                <p className="text-xs text-navy-700 font-devanagari mt-0.5">{reg.team_name}</p>
+                <p className="font-bold text-slate-800 mt-1 font-devanagari">{reg.player_name}</p>
+                <p className="text-xs text-navy-700 font-devanagari mt-0.5">
+                  {formatPlayerRoleShort(reg.player_role)} • {reg.jersey_name} (#
+                  {reg.jersey_number})
+                </p>
               </div>
               <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
                 <Link
