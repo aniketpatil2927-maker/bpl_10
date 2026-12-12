@@ -28,20 +28,36 @@ export function findBrowserExecutable(): string | null {
 }
 
 async function launchBrowser(): Promise<Browser> {
-  const executablePath = findBrowserExecutable();
-  if (!executablePath) {
+  const localExecutable = findBrowserExecutable();
+  if (localExecutable) {
+    return puppeteer.launch({
+      executablePath: localExecutable,
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    });
+  }
+
+  // Cloud/Render Linux fallback using bundled @sparticuz/chromium
+  try {
+    const chromium = (await import('@sparticuz/chromium')).default;
+    const executablePath = await chromium.executablePath();
+    if (!executablePath) {
+      throw new Error('Chromium executablePath returned empty.');
+    }
+
+    return puppeteer.launch({
+      args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox'],
+      executablePath,
+      headless: true,
+    });
+  } catch (err) {
+    logger.error('Failed to launch Chromium for document generation', err);
     throw new AppError(
       'PDF/PNG renderer is not available on this server environment. Please use HTML preview/print.',
       503,
       'RENDERER_UNAVAILABLE'
     );
   }
-
-  return puppeteer.launch({
-    executablePath,
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-  });
 }
 
 export interface GeneratedDocumentResult {
@@ -88,10 +104,10 @@ export async function generateRegistrationDocuments(params: {
       printBackground: true,
       preferCSSPageSize: true,
       margin: {
-        top: '8mm',
-        right: '8mm',
-        bottom: '8mm',
-        left: '8mm',
+        top: '7mm',
+        right: '7mm',
+        bottom: '7mm',
+        left: '7mm',
       },
     });
 
@@ -133,10 +149,10 @@ export async function generateAdminReportPdfBuffer(data: ReportSummaryData): Pro
       format: 'A4',
       printBackground: true,
       margin: {
-        top: '12mm',
-        right: '12mm',
-        bottom: '12mm',
-        left: '12mm',
+        top: '10mm',
+        right: '10mm',
+        bottom: '10mm',
+        left: '10mm',
       },
     });
 
