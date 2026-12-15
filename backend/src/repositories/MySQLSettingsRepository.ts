@@ -32,6 +32,8 @@ export class MySQLSettingsRepository implements SettingsRepository {
       event_info: map.get('event_info') || DEFAULT_SETTINGS.event_info,
       registration_window:
         map.get('registration_window') || DEFAULT_SETTINGS.registration_window,
+      registration_deadline:
+        map.get('registration_deadline') || DEFAULT_SETTINGS.registration_deadline,
       fee_summary: map.get('fee_summary') || DEFAULT_SETTINGS.fee_summary,
       kit_banner: map.get('kit_banner') || DEFAULT_SETTINGS.kit_banner,
       prevent_duplicate_mobile:
@@ -53,6 +55,7 @@ export class MySQLSettingsRepository implements SettingsRepository {
       form_subtitle: sanitizeText(input.form_subtitle),
       event_info: sanitizeText(input.event_info),
       registration_window: sanitizeText(input.registration_window),
+      registration_deadline: sanitizeText(input.registration_deadline),
       fee_summary: sanitizeText(input.fee_summary),
       kit_banner: sanitizeText(input.kit_banner),
       prevent_duplicate_mobile: Boolean(input.prevent_duplicate_mobile),
@@ -66,6 +69,7 @@ export class MySQLSettingsRepository implements SettingsRepository {
       ['form_subtitle', sanitized.form_subtitle],
       ['event_info', sanitized.event_info],
       ['registration_window', sanitized.registration_window],
+      ['registration_deadline', sanitized.registration_deadline],
       ['fee_summary', sanitized.fee_summary],
       ['kit_banner', sanitized.kit_banner],
       ['prevent_duplicate_mobile', String(sanitized.prevent_duplicate_mobile)],

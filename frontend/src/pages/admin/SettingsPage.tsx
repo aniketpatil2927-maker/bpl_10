@@ -1,4 +1,4 @@
-  import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import {
   changeAdminPasswordApi,
@@ -140,6 +140,22 @@ export const SettingsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Last Date of Registration (Closes after this date, IST)
+            </label>
+            <input
+              type="date"
+              value={(settings.registration_deadline || '2026-12-19').slice(0, 10)}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  registration_deadline: `${e.target.value}T23:59:59+05:30`,
+                })
+              }
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Fee Summary</label>
             <input
               type="text"
@@ -148,15 +164,16 @@ export const SettingsPage: React.FC = () => {
               className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
             />
           </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Declaration Text</label>
-            <input
-              type="text"
-              value={settings.declaration_text}
-              onChange={(e) => setSettings({ ...settings, declaration_text: e.target.value })}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 mb-1">Declaration Text</label>
+          <input
+            type="text"
+            value={settings.declaration_text}
+            onChange={(e) => setSettings({ ...settings, declaration_text: e.target.value })}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+          />
         </div>
 
         <div>

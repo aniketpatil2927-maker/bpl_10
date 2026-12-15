@@ -6,7 +6,8 @@ export const DEFAULT_SETTINGS: BplSettings = {
   season_title: 'बेलवाडी प्रीमियर लीग (BPL - Season 10)',
   form_subtitle: 'खेळाडू नोंदणी अर्ज (Player Registration Form)',
   event_info: 'स्पर्धेचा दिनांक: २८ फेब्रुवारी २०२७ व १ मार्च २०२७',
-  registration_window: 'नोंदणी: १ डिसेंबर २०२६ ते १९ डिसेंबर २०२६ (सकाळपर्यंत)',
+  registration_window: 'नोंदणी: १ डिसेंबर २०२६ ते १९ डिसेंबर २०२६ (अंतिम तारीख)',
+  registration_deadline: '2026-12-19T23:59:59+05:30',
   fee_summary: 'फी: ₹ २५०/- + डिपॉझिट: ₹ १००/-',
   kit_banner:
     '★ विशेष सुविधा (BPL Season 10 Kit): लिलावात निवड झालेल्या सर्व खेळाडूंना BPL ची अधिकृत जर्सी + ट्रॅक पँट + कॅप (Jersey + Track Pant + Cap) दिली जाईल.',
@@ -32,6 +33,14 @@ export const DEFAULT_SETTINGS: BplSettings = {
   ],
 };
 
+export function isRegistrationClosed(deadlineIso: string, now = new Date()): boolean {
+  const deadlineMs = Date.parse(deadlineIso);
+  if (Number.isNaN(deadlineMs)) {
+    return false;
+  }
+  return now.getTime() > deadlineMs;
+}
+
 export async function getSettings(): Promise<BplSettings> {
   return getSettingsRepository().get();
 }
@@ -46,6 +55,7 @@ export async function seedDefaultSettings(): Promise<void> {
     ['form_subtitle', DEFAULT_SETTINGS.form_subtitle],
     ['event_info', DEFAULT_SETTINGS.event_info],
     ['registration_window', DEFAULT_SETTINGS.registration_window],
+    ['registration_deadline', DEFAULT_SETTINGS.registration_deadline],
     ['fee_summary', DEFAULT_SETTINGS.fee_summary],
     ['kit_banner', DEFAULT_SETTINGS.kit_banner],
     ['prevent_duplicate_mobile', String(DEFAULT_SETTINGS.prevent_duplicate_mobile)],

@@ -358,6 +358,42 @@ export const RegisterPage: React.FC = () => {
     );
   }
 
+  const isRegistrationClosed =
+    Boolean(settings?.registration_closed) ||
+    (settings?.registration_deadline
+      ? Date.now() > Date.parse(settings.registration_deadline)
+      : false);
+
+  if (isRegistrationClosed) {
+    return (
+      <PublicLayout>
+        <div className="bg-white rounded-2xl border-2 border-rose-200 shadow-lg overflow-hidden">
+          <div className="bg-gradient-to-r from-navy-900 to-navy-800 px-6 py-6 text-white text-center border-b-4 border-gold-500">
+            <Calendar className="w-12 h-12 mx-auto text-gold-400" />
+            <h2 className="text-2xl font-extrabold mt-2 font-devanagari">
+              खेळाडू नोंदणी बंद झाली आहे
+            </h2>
+            <p className="text-gold-300 text-sm font-semibold mt-1">
+              Player Registration Closed
+            </p>
+          </div>
+
+          <div className="p-6 sm:p-8 text-center space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-bold font-devanagari">
+              अंतिम तारीख: १९ डिसेंबर २०२६ (Last Date: 19 December 2026)
+            </div>
+            <p className="text-base font-bold text-slate-800 font-devanagari max-w-xl mx-auto">
+              खेळाडू नोंदणीची अंतिम मुदत १९ डिसेंबर २०२६ रोजी समाप्त झाली आहे. आता नवीन अर्ज स्वीकारले जाणार नाहीत.
+            </p>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
+              Online player registrations for BPL Season 10 closed after 19 December 2026. Please contact the BPL Committee for any assistance.
+            </p>
+          </div>
+        </div>
+      </PublicLayout>
+    );
+  }
+
   // SUCCESS RECEIPT VIEW
   if (submittedData) {
     const reg = submittedData.registration;

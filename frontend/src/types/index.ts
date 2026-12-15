@@ -20,6 +20,8 @@ export interface BplPublicSettings {
   form_subtitle: string;
   event_info: string;
   registration_window: string;
+  registration_deadline: string;
+  registration_closed?: boolean;
   fee_summary: string;
   kit_banner: string;
   declaration_text: string;

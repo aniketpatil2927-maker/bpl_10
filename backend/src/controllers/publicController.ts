@@ -6,7 +6,7 @@ import {
   renderHtmlDocumentByRegNo,
   resolveDocumentFileByRegNo,
 } from '../services/registrationService';
-import { getSettings } from '../services/settingsService';
+import { getSettings, isRegistrationClosed } from '../services/settingsService';
 
 export async function listTeamsHandler(
   _req: Request,
@@ -35,6 +35,8 @@ export async function getPublicConfigHandler(
         form_subtitle: settings.form_subtitle,
         event_info: settings.event_info,
         registration_window: settings.registration_window,
+        registration_deadline: settings.registration_deadline,
+        registration_closed: isRegistrationClosed(settings.registration_deadline),
         fee_summary: settings.fee_summary,
         kit_banner: settings.kit_banner,
         declaration_text: settings.declaration_text,

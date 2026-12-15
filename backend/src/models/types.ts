@@ -64,6 +64,7 @@ export interface BplSettings {
   form_subtitle: string;
   event_info: string;
   registration_window: string;
+  registration_deadline: string;
   fee_summary: string;
   kit_banner: string;
   prevent_duplicate_mobile: boolean;

@@ -45,6 +45,12 @@ export const updateSettingsSchema = z.object({
   form_subtitle: z.string().trim().min(3).max(200),
   event_info: z.string().trim().min(3).max(300),
   registration_window: z.string().trim().min(3).max(200),
+  registration_deadline: z
+    .string()
+    .trim()
+    .refine((val) => !Number.isNaN(Date.parse(val)), {
+      message: 'Valid registration deadline date/time is required.',
+    }),
   fee_summary: z.string().trim().min(3).max(200),
   kit_banner: z.string().trim().min(3).max(400),
   prevent_duplicate_mobile: z.boolean(),

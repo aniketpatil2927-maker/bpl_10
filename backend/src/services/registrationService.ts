@@ -9,7 +9,7 @@ import {
   generateRegistrationDocuments,
   renderRegistrationDocumentHtml,
 } from './documentGenerator';
-import { getSettings } from './settingsService';
+import { getSettings, isRegistrationClosed } from './settingsService';
 import { documentStorage } from './storage/LocalStorageService';
 
 export async function getActiveTeams(): Promise<Team[]> {
@@ -41,6 +41,14 @@ export function toPublicRegistrationDto(reg: Registration) {
 export async function createPublicRegistration(input: CreateRegistrationInput) {
   const regRepo = getRegistrationRepository();
   const settings = await getSettings();
+
+  if (isRegistrationClosed(settings.registration_deadline)) {
+    throw new AppError(
+      'खेळाडू नोंदणीची अंतिम तारीख (१९ डिसेंबर २०२६) समाप्त झाली आहे. आता नवीन नोंदणी बंद आहे.',
+      403,
+      'REGISTRATION_CLOSED'
+    );
+  }
 
   const normalizedMobile = normalizeIndianMobile(input.mobile);
   const normalizedAlt =
