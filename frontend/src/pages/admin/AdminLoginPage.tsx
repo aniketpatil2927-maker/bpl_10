@@ -19,7 +19,11 @@ export const AdminLoginPage: React.FC = () => {
     try {
       const data = await loginAdminApi({ email, password, rememberMe });
       setStoredAdminSession(data.token, data.admin, rememberMe);
-      navigate('/admin/dashboard', { replace: true });
+      if (data.admin.role === 'team_owner') {
+        navigate('/team/auction', { replace: true });
+      } else {
+        navigate('/admin/dashboard', { replace: true });
+      }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setError(axiosErr?.response?.data?.message || 'Invalid credentials or server error.');

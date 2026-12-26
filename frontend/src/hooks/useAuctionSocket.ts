@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { API_URL } from '../config/api';
 import { getAuctionSnapshot } from '../services/auctionApi';
-import { AuctionBidView, AuctionPlayerView, LiveAuctionSnapshot } from '../types/auction';
+import {
+  AuctionBidView,
+  AuctionPlayerView,
+  LiveAuctionSnapshot,
+  TeamPurseView,
+} from '../types/auction';
 
 export interface AuctionOutcomeBanner {
   type: 'SOLD' | 'UNSOLD';
@@ -38,9 +43,11 @@ export function useAuctionSocket() {
 
     const socketUrl = API_URL.replace(/\/api\/?$/, '');
     const socket = io(socketUrl, {
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1500,
+      transports: ['polling', 'websocket'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
     socketRef.current = socket;
 
@@ -59,6 +66,15 @@ export function useAuctionSocket() {
       setError(null);
     });
 
+    socket.on('auction:player_changed', (payload: { player: AuctionPlayerView | null }) => {
+      setSnapshot((prev) => (prev ? { ...prev, currentPlayer: payload.player } : prev));
+      socket.emit('auction:request_snapshot');
+    });
+
+    socket.on('team:purse_updated', (payload: { teamPurses: TeamPurseView[] }) => {
+      setSnapshot((prev) => (prev ? { ...prev, teamPurses: payload.teamPurses } : prev));
+    });
+
     socket.on(
       'auction:timer_update',
       (payload: { timerRemaining: number; timerRunning: boolean }) => {
@@ -74,22 +90,47 @@ export function useAuctionSocket() {
       }
     );
 
-    socket.on('auction:bid', (payload: { bid: AuctionBidView }) => {
+    socket.on('auction:bid', (payload: { bid: AuctionBidView; player?: AuctionPlayerView }) => {
       setLastBidAlert(payload.bid);
+      if (payload.player) {
+        setSnapshot((prev) => (prev ? { ...prev, currentPlayer: payload.player! } : prev));
+      }
       setTimeout(() => setLastBidAlert(null), 3500);
     });
 
     socket.on('auction:player_sold', (payload: { player: AuctionPlayerView }) => {
       setOutcomeBanner({ type: 'SOLD', player: payload.player });
+      socket.emit('auction:request_snapshot');
       setTimeout(() => setOutcomeBanner(null), 5000);
     });
 
     socket.on('auction:player_unsold', (payload: { player: AuctionPlayerView }) => {
       setOutcomeBanner({ type: 'UNSOLD', player: payload.player });
+      socket.emit('auction:request_snapshot');
       setTimeout(() => setOutcomeBanner(null), 4000);
     });
 
+    // Reliable fallback polling every 2s if socket is disconnected, plus instant sync on tab focus
+    const pollTimer = setInterval(() => {
+      if (!socket.connected) {
+        refresh();
+      }
+    }, 2000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (socket.connected) {
+          socket.emit('auction:request_snapshot');
+        } else {
+          refresh();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
+      clearInterval(pollTimer);
+      document.removeEventListener('visibilitychange', handleVisibility);
       socket.disconnect();
       socketRef.current = null;
     };

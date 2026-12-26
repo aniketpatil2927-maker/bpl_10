@@ -16,7 +16,8 @@ import { apiClient, getStoredAdminToken } from './api';
 
 export async function getAuctionSnapshot(): Promise<LiveAuctionSnapshot> {
   const { data } = await apiClient.get<{ success: boolean; data: LiveAuctionSnapshot }>(
-    '/auction/current'
+    '/auction/current',
+    { params: { _t: Date.now() } }
   );
   return data.data;
 }
