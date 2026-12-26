@@ -122,7 +122,8 @@ export interface AdminUser {
   id: number;
   name: string;
   email: string;
-  role: 'super_admin' | 'admin';
+  role: 'super_admin' | 'admin' | 'team_owner';
+  teamId?: number | null;
 }
 
 export interface PaginatedRegistrations {

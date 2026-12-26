@@ -47,6 +47,7 @@ export async function loginAdmin(email: string, password: string, rememberMe = f
       email: admin.email,
       name: admin.name,
       role: admin.role,
+      teamId: admin.team_id ?? null,
     },
     env.jwtSecret,
     signOptions
@@ -59,6 +60,7 @@ export async function loginAdmin(email: string, password: string, rememberMe = f
       name: admin.name,
       email: admin.email,
       role: admin.role,
+      teamId: admin.team_id ?? null,
     },
   };
 }

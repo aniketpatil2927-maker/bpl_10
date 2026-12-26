@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileText,
+  Gavel,
   Home,
   LogOut,
   Menu,
@@ -26,8 +27,22 @@ const navItems = [
   { to: '/admin/settings', label: 'सेटिंग्ज (Settings)', icon: Settings, hasChevron: true },
 ];
 
+const auctionNavItems = [
+  { to: '/admin/auction', label: 'Auction Dashboard', end: true },
+  { to: '/admin/auction/setup', label: 'Auction Setup' },
+  { to: '/admin/auction/icon-players', label: 'Icon Player Selection' },
+  { to: '/admin/auction/icon-live', label: 'Live Auction' },
+  { to: '/admin/auction/pool', label: 'Auction Pool' },
+  { to: '/admin/auction/sold', label: 'Sold Players' },
+  { to: '/admin/auction/unsold', label: 'Unsold Players' },
+  { to: '/admin/auction/bid-history', label: 'Bid History' },
+  { to: '/admin/auction/team-squads', label: 'Team Squads' },
+  { to: '/admin/auction/reports', label: 'Auction Reports' },
+];
+
 export const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [auctionOpen, setAuctionOpen] = useState(true);
   const navigate = useNavigate();
   const adminUser = getStoredAdminUser();
 
@@ -42,7 +57,7 @@ export const AdminLayout: React.FC = () => {
       <div className="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full bg-blue-500/15 blur-2xl" />
 
       {/* Brand Crest */}
-      <div className="relative px-4 pt-5 pb-4 text-center border-b border-white/10">
+      <div className="relative shrink-0 px-4 pt-5 pb-4 text-center border-b border-white/10">
         {isMobile && (
           <button
             type="button"
@@ -63,7 +78,7 @@ export const AdminLayout: React.FC = () => {
       </div>
 
       {/* Navigation Links */}
-      <nav className="relative flex-1 px-3 py-4 space-y-1.5 z-10">
+      <nav className="relative flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-1.5 z-10">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -102,6 +117,46 @@ export const AdminLayout: React.FC = () => {
           );
         })}
 
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={() => setAuctionOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-bold text-amber-300 bg-white/5 hover:bg-white/10 transition-all"
+          >
+            <span className="flex items-center gap-2.5">
+              <Gavel className="w-4 h-4 shrink-0 text-amber-400" />
+              <span className="font-devanagari">लिलाव (Auction)</span>
+            </span>
+            {auctionOpen ? (
+              <ChevronDown className="w-4 h-4 text-amber-300" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            )}
+          </button>
+
+          {auctionOpen && (
+            <div className="mt-1 ml-3 pl-3 border-l border-amber-400/25 space-y-1">
+              {auctionNavItems.map((sub) => (
+                <NavLink
+                  key={sub.to}
+                  to={sub.to}
+                  end={sub.end}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) =>
+                    `block px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      isActive
+                        ? 'bg-amber-400 text-[#071836] font-bold'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  {sub.label}
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="pt-3 mt-3 border-t border-white/10">
           <button
             type="button"
@@ -115,7 +170,7 @@ export const AdminLayout: React.FC = () => {
       </nav>
 
       {/* Bottom Stadium & Golden Batsman Artwork */}
-      <div className="relative h-36 pointer-events-none select-none overflow-hidden mt-auto">
+      <div className="relative h-24 shrink-0 pointer-events-none select-none overflow-hidden mt-auto">
         {/* Floodlight glow */}
         <div className="absolute -bottom-6 left-4 w-28 h-28 rounded-full bg-amber-400/20 blur-2xl" />
         <div className="absolute bottom-2 left-2 w-24 h-24 rounded-full bg-sky-400/10 blur-xl" />

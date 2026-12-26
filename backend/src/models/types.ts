@@ -1,7 +1,7 @@
 export type PlayerRole = 'batsman' | 'bowler' | 'all_rounder' | 'wk';
 export type PlayerAvailability = 'feb_28' | 'mar_1' | 'both';
 export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
-export type AdminRole = 'super_admin' | 'admin';
+export type AdminRole = 'super_admin' | 'admin' | 'team_owner';
 
 export interface Team {
   id: number;
@@ -22,6 +22,7 @@ export interface AdminUser {
   email: string;
   password_hash: string;
   role: AdminRole;
+  team_id?: number | null;
   status: 'active' | 'inactive';
   last_login_at: Date | null;
   created_at: Date;

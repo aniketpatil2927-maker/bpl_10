@@ -8,6 +8,7 @@ export interface AuthPayload {
   email: string;
   name: string;
   role: AdminRole;
+  teamId?: number | null;
 }
 
 declare global {
@@ -36,7 +37,7 @@ export function authenticateAdmin(req: Request, res: Response, next: NextFunctio
 
   try {
     const decoded = jwt.verify(token, env.jwtSecret) as AuthPayload;
-    if (!decoded || !decoded.id || !['admin', 'super_admin'].includes(decoded.role)) {
+    if (!decoded || !decoded.id || !['admin', 'super_admin', 'team_owner'].includes(decoded.role)) {
       res.status(403).json({ success: false, message: 'Insufficient permissions.' });
       return;
     }

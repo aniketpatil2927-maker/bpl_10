@@ -5,6 +5,7 @@ import { checkDatabaseHealth } from './config/database';
 import { env } from './config/env';
 import { AppError, errorHandler } from './middleware/errorHandler';
 import adminRoutes from './routes/adminRoutes';
+import auctionRoutes from './routes/auction.routes';
 import publicRoutes from './routes/publicRoutes';
 import { logger } from './utils/logger';
 
@@ -83,6 +84,7 @@ app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 
 app.use('/api/admin', adminRoutes);
+app.use('/api/auction', auctionRoutes);
 app.use('/api', publicRoutes);
 
 app.use((_req, res) => {

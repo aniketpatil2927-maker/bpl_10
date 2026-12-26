@@ -57,7 +57,7 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = getStoredAdminToken();
-  if (token && config.url?.startsWith('/admin')) {
+  if (token && (config.url?.startsWith('/admin') || config.url?.startsWith('/auction'))) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

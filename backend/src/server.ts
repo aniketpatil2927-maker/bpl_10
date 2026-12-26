@@ -1,6 +1,8 @@
+import http from 'http';
 import app from './app';
 import { testDatabaseConnection } from './config/database';
 import { env } from './config/env';
+import { initAuctionSocket } from './socket/auction.socket';
 import { logger } from './utils/logger';
 
 async function bootstrap() {
@@ -15,7 +17,10 @@ async function bootstrap() {
     logger.error('Initial MySQL connection check failed', err);
   }
 
-  app.listen(env.port, env.host, () => {
+  const httpServer = http.createServer(app);
+  initAuctionSocket(httpServer);
+
+  httpServer.listen(env.port, env.host, () => {
     logger.info('Server started', {
       port: env.port,
       host: env.host,

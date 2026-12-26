@@ -128,6 +128,10 @@ async function runMigrations() {
     // Safe idempotent upgrades for existing databases (migrating from owner -> player registration)
     await ensureColumn(conn, dbName, 'teams', 'is_active', 'BOOLEAN NOT NULL DEFAULT TRUE AFTER status');
     await ensureColumn(conn, dbName, 'admin_users', 'is_active', 'BOOLEAN NOT NULL DEFAULT TRUE AFTER status');
+    await conn.query(
+      `ALTER TABLE admin_users MODIFY COLUMN role ENUM('super_admin', 'admin', 'team_owner') NOT NULL DEFAULT 'admin'`
+    );
+    await ensureColumn(conn, dbName, 'admin_users', 'team_id', 'INT UNSIGNED NULL DEFAULT NULL AFTER role');
     await ensureColumn(conn, dbName, 'registrations', 'whatsapp_number', 'VARCHAR(20) NULL DEFAULT NULL AFTER mobile');
 
     // Make legacy owner-registration columns nullable if they exist from Phase 1

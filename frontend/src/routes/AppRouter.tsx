@@ -10,6 +10,19 @@ import { RegistrationsPage } from '../pages/admin/RegistrationsPage';
 import { ReportsPage } from '../pages/admin/ReportsPage';
 import { SettingsPage } from '../pages/admin/SettingsPage';
 import { TeamsPage } from '../pages/admin/TeamsPage';
+import { AuctionDashboardPage } from '../pages/auction/AuctionDashboardPage';
+import { AuctionPoolPage } from '../pages/auction/AuctionPoolPage';
+import { AuctionReportsPage } from '../pages/auction/AuctionReportsPage';
+import { AuctionSetupPage } from '../pages/auction/AuctionSetupPage';
+import { BidHistoryPage } from '../pages/auction/BidHistoryPage';
+import { IconPlayerSelectionPage } from '../pages/auction/IconPlayerSelectionPage';
+import { LiveAuctionPage } from '../pages/auction/LiveAuctionPage';
+import { PublicLiveAuctionPage } from '../pages/auction/PublicLiveAuctionPage';
+import { SoldPlayersPage } from '../pages/auction/SoldPlayersPage';
+import { TeamOwnerAuctionPage } from '../pages/auction/TeamOwnerAuctionPage';
+import { TeamOwnerLoginPage } from '../pages/auction/TeamOwnerLoginPage';
+import { TeamSquadsPage } from '../pages/auction/TeamSquadsPage';
+import { UnsoldPlayersPage } from '../pages/auction/UnsoldPlayersPage';
 import { RegisterPage } from '../pages/public/RegisterPage';
 
 export const AppRouter: React.FC = () => {
@@ -19,6 +32,11 @@ export const AppRouter: React.FC = () => {
         {/* Public Experience */}
         <Route path="/" element={<Navigate to="/register" replace />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/auction/live" element={<PublicLiveAuctionPage />} />
+
+        {/* Team Owner Auction Experience */}
+        <Route path="/team/login" element={<TeamOwnerLoginPage />} />
+        <Route path="/team/auction" element={<TeamOwnerAuctionPage />} />
 
         {/* Admin Auth */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -35,6 +53,19 @@ export const AppRouter: React.FC = () => {
             <Route path="documents/:id" element={<DocumentsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+
+            {/* Admin Auction Routes */}
+            <Route path="auction" element={<AuctionDashboardPage />} />
+            <Route path="auction/setup" element={<AuctionSetupPage />} />
+            <Route path="auction/icon-players" element={<IconPlayerSelectionPage />} />
+            <Route path="auction/icon-live" element={<LiveAuctionPage mode="icon" />} />
+            <Route path="auction/pool" element={<AuctionPoolPage />} />
+            <Route path="auction/live" element={<Navigate to="/admin/auction/icon-live" replace />} />
+            <Route path="auction/sold" element={<SoldPlayersPage />} />
+            <Route path="auction/unsold" element={<UnsoldPlayersPage />} />
+            <Route path="auction/bid-history" element={<BidHistoryPage />} />
+            <Route path="auction/team-squads" element={<TeamSquadsPage />} />
+            <Route path="auction/reports" element={<AuctionReportsPage />} />
           </Route>
         </Route>
 
