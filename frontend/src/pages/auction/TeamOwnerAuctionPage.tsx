@@ -4,15 +4,15 @@ import { Award, Crown, Gavel, LogOut, Radio, Shield, User } from 'lucide-react';
 import { OFFICIAL_ICON_TEAM_CARDS } from '../../components/auction/IconTeamCardsGrid';
 import { SoldUnsoldOverlay } from '../../components/auction/SoldUnsoldOverlay';
 import { useAuctionSocket } from '../../hooks/useAuctionSocket';
-import { clearAdminSession, getStoredAdminToken, getStoredAdminUser } from '../../services/api';
+import { clearTeamSession, getStoredTeamToken, getStoredTeamUser } from '../../services/api';
 import { getTeamSquads, placeTeamOwnerBid } from '../../services/auctionApi';
 import { TeamSquadItem } from '../../types/auction';
 import { TeamEmblem } from '../../utils/teamLogos';
 
 export const TeamOwnerAuctionPage: React.FC = () => {
   const navigate = useNavigate();
-  const token = getStoredAdminToken();
-  const user = getStoredAdminUser();
+  const token = getStoredTeamToken();
+  const user = getStoredTeamUser();
   const { snapshot, loading, connected, lastBidAlert, outcomeBanner, clearOutcomeBanner, refresh } =
     useAuctionSocket();
 
@@ -130,7 +130,7 @@ export const TeamOwnerAuctionPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                clearAdminSession();
+                clearTeamSession();
                 navigate('/team/login', { replace: true });
               }}
               aria-label="Logout"

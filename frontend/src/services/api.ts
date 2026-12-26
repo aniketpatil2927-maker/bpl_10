@@ -17,6 +17,8 @@ export const API_BASE_URL = API_URL;
 
 const TOKEN_STORAGE_KEY = 'bpl_admin_token';
 const ADMIN_USER_KEY = 'bpl_admin_user';
+const TEAM_TOKEN_STORAGE_KEY = 'bpl_team_token';
+const TEAM_USER_KEY = 'bpl_team_user';
 
 export function getStoredAdminToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY);
@@ -50,13 +52,50 @@ export function clearAdminSession(): void {
   sessionStorage.removeItem(ADMIN_USER_KEY);
 }
 
+export function getStoredTeamToken(): string | null {
+  return localStorage.getItem(TEAM_TOKEN_STORAGE_KEY) || sessionStorage.getItem(TEAM_TOKEN_STORAGE_KEY);
+}
+
+export function setStoredTeamSession(token: string, user: AdminUser, rememberMe: boolean): void {
+  localStorage.removeItem(TEAM_TOKEN_STORAGE_KEY);
+  sessionStorage.removeItem(TEAM_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(TEAM_USER_KEY);
+  sessionStorage.removeItem(TEAM_USER_KEY);
+
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem(TEAM_TOKEN_STORAGE_KEY, token);
+  storage.setItem(TEAM_USER_KEY, JSON.stringify(user));
+}
+
+export function getStoredTeamUser(): AdminUser | null {
+  const raw = localStorage.getItem(TEAM_USER_KEY) || sessionStorage.getItem(TEAM_USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AdminUser;
+  } catch {
+    return null;
+  }
+}
+
+export function clearTeamSession(): void {
+  localStorage.removeItem(TEAM_TOKEN_STORAGE_KEY);
+  sessionStorage.removeItem(TEAM_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(TEAM_USER_KEY);
+  sessionStorage.removeItem(TEAM_USER_KEY);
+}
+
 export const apiClient = axios.create({
   baseURL: API_URL,
   timeout: 30000,
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = getStoredAdminToken();
+  const isTeamContext =
+    window.location.pathname.startsWith('/team') || config.url === '/auction/team-bid';
+  const token = isTeamContext
+    ? getStoredTeamToken() || getStoredAdminToken()
+    : getStoredAdminToken();
+
   if (token && (config.url?.startsWith('/admin') || config.url?.startsWith('/auction'))) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -66,13 +105,20 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (
-      error.response?.status === 401 &&
-      window.location.pathname.startsWith('/admin') &&
-      window.location.pathname !== '/admin/login'
-    ) {
-      clearAdminSession();
-      window.location.href = '/admin/login';
+    if (error.response?.status === 401) {
+      if (
+        window.location.pathname.startsWith('/team') &&
+        window.location.pathname !== '/team/login'
+      ) {
+        clearTeamSession();
+        window.location.href = '/team/login';
+      } else if (
+        window.location.pathname.startsWith('/admin') &&
+        window.location.pathname !== '/admin/login'
+      ) {
+        clearAdminSession();
+        window.location.href = '/admin/login';
+      }
     }
     return Promise.reject(error);
   }

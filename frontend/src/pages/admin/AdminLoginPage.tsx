@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Lock, Loader2, Mail, ShieldCheck } from 'lucide-react';
-import { loginAdminApi, setStoredAdminSession } from '../../services/api';
+import { loginAdminApi, setStoredAdminSession, setStoredTeamSession } from '../../services/api';
 import { BplCrestLogo } from '../../utils/teamLogos';
 
 export const AdminLoginPage: React.FC = () => {
@@ -18,10 +18,11 @@ export const AdminLoginPage: React.FC = () => {
     setLoading(true);
     try {
       const data = await loginAdminApi({ email, password, rememberMe });
-      setStoredAdminSession(data.token, data.admin, rememberMe);
       if (data.admin.role === 'team_owner') {
+        setStoredTeamSession(data.token, data.admin, rememberMe);
         navigate('/team/auction', { replace: true });
       } else {
+        setStoredAdminSession(data.token, data.admin, rememberMe);
         navigate('/admin/dashboard', { replace: true });
       }
     } catch (err: unknown) {

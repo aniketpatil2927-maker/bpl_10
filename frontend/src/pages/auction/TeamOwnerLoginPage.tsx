@@ -2,16 +2,16 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Crown, Lock, Mail } from 'lucide-react';
 import { OFFICIAL_ICON_TEAM_CARDS } from '../../components/auction/IconTeamCardsGrid';
-import { adminLogin, setStoredAdminSession } from '../../services/api';
+import { adminLogin, setStoredTeamSession } from '../../services/api';
 import { BplCrestLogo } from '../../utils/teamLogos';
 
 export const TEAM_LOGIN_ACCOUNTS = [
-  { teamCode: 'raigad-ranveer', email: 'raigad@bplseason10.com' },
-  { teamCode: 'pratapgad-hillrose', email: 'panhala@bplseason10.com' },
-  { teamCode: 'shivneri-yoddha', email: 'shivneri@bplseason10.com' },
-  { teamCode: 'sinhgad-rakshak', email: 'sinhgad@bplseason10.com' },
-  { teamCode: 'pratapgad-shiledar', email: 'pratapgad@bplseason10.com' },
-  { teamCode: 'rajgad-rajrani', email: 'rajgad@bplseason10.com' },
+  { teamCode: 'raigad-ranveer', email: 'raigad@bplseason10.com', defaultPassword: 'Team@BPL10' },
+  { teamCode: 'pratapgad-hillrose', email: 'panhala@bplseason10.com', defaultPassword: 'Team@BPL10' },
+  { teamCode: 'shivneri-yoddha', email: 'shivneri@bplseason10.com', defaultPassword: 'Team@BPL10' },
+  { teamCode: 'sinhgad-rakshak', email: 'sinhgad@bplseason10.com', defaultPassword: 'Team@BPL10' },
+  { teamCode: 'pratapgad-shiledar', email: 'pratapgad@bplseason10.com', defaultPassword: 'Team@BPL10' },
+  { teamCode: 'rajgad-rajrani', email: 'rajgad@bplseason10.com', defaultPassword: 'Team@BPL10' },
 ];
 
 export const TeamOwnerLoginPage: React.FC = () => {
@@ -20,6 +20,12 @@ export const TeamOwnerLoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSelectTeam = (selectedEmail: string) => {
+    setEmail(selectedEmail);
+    const matched = TEAM_LOGIN_ACCOUNTS.find((a) => a.email === selectedEmail);
+    setPassword(matched ? matched.defaultPassword : '');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +37,7 @@ export const TeamOwnerLoginPage: React.FC = () => {
         setError('Unauthorized account.');
         return;
       }
-      setStoredAdminSession(token, admin, true);
+      setStoredTeamSession(token, admin, true);
       navigate('/team/auction', { replace: true });
     } catch (err: unknown) {
       setError(
@@ -54,7 +60,7 @@ export const TeamOwnerLoginPage: React.FC = () => {
           </div>
           <h1 className="mt-2 text-xl font-extrabold">Team &amp; Icon Player Login</h1>
           <p className="mt-1 text-xs text-slate-400">
-            Sign in to open your mobile Live Auction bidding screen.
+            Select your team to auto-fill credentials and open your mobile Live Auction screen.
           </p>
         </div>
 
@@ -67,11 +73,11 @@ export const TeamOwnerLoginPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-300">
-              Select Team (Quick Fill)
+              Select Team
             </label>
             <select
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => handleSelectTeam(e.target.value)}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-sm font-semibold text-amber-300 focus:border-amber-400 focus:outline-none"
             >
               <option value="">-- Choose Your Team --</option>
